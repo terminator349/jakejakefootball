@@ -26,8 +26,9 @@ score = market value gained - 0.5 x salary taken on + 0.3 x unit points
   it. A player who would start at a weak position is worth far more than his
   market value alone.
 
-A team **accepts** a trade that scores at least its **margin** (0.25 at
-normal difficulty), **counters** one that falls short by less than 6, asking
+A team **accepts** a trade that scores at least its **margin** (for a rival,
+-0.5 on easy, 0.25 on normal and 1.0 on hard; we always use normal's 0.25;
+`evaluate_trade` shows each side's), **counters** one that falls short by less than 6, asking
 for one more player, and **rejects** the rest. A rival making an offer of its
 own wants 0.5 more than its margin.
 

@@ -80,7 +80,7 @@ GM briefing
 | W9   | Dec 21 - 27    | 2.3 (done early)                       |
 | W10  | Dec 28 - Jan 3 | 3.2 (done early), G6 (done early)      |
 | W11  | Jan 4 - 10     | 3.2 (done early), 4.2 (done early)     |
-| W12  | Jan 11 - 17    | 4.1 (done early), 4.3, 4.5             |
+| W12  | Jan 11 - 17    | 4.1 (done early), 4.3, 4.5 (done early) |
 | W13  | Jan 18 - 24    | 4.4 (stretch, done early), 5.1         |
 | W14  | Jan 25 - 31    | 5.1, 5.2                               |
 
@@ -399,11 +399,17 @@ rated from his real stats on the generated league's scale, so the simulator
 stays balanced. The generated league stays the default. Salaries are estimated
 from ratings, because nflverse's contract data ends in 2022.
 
-### 4.5 Difficulty levels: easy, normal, hard (W12)
+### 4.5 Difficulty levels: easy, normal, hard (W12) - Done early (Nov 24)
 No longer a stretch goal, since a game needs it: chosen at "New game", it sets
 how shrewdly rival GMs negotiate and how well rival teams call plays. The
 negotiation margins for easy, normal and hard are already in
 `agents/negotiation.py` (2.2); 4.5 stores the choice in the save.
+
+Done Nov 24, ahead of W12. The save keeps the difficulty; it sets every rival's
+trade margin wherever a trade is judged, and how sharply rival teams call plays
+(attacking our weak units, reading our plays). The Herons never change, and
+normal is exactly the game before 4.5. Over 1,000 simulated games the Herons
+win 38% on easy, 30% on normal and 24% on hard.
 
 ## Phase 5: Testing and submission
 

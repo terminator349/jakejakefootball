@@ -35,7 +35,7 @@ from typing import Literal
 from agno.agent import Agent
 from pydantic import BaseModel, Field
 
-from agents import negotiation, orders, rules
+from agents import difficulty, negotiation, orders, rules
 from agents import trade_desk as desk
 from agents.league_db import connect, load_league
 
@@ -74,8 +74,8 @@ def _legal(league: dict, a: str, a_sends: list[str], b: str, b_sends: list[str],
 
 
 def _scores(league: dict, a: str, a_sends: list[str], b: str, b_sends: list[str]) -> tuple[dict, dict]:
-    return (negotiation.appraise(desk._side(league, a, a_sends, b_sends)),
-            negotiation.appraise(desk._side(league, b, b_sends, a_sends)))
+    return (difficulty.appraise(league, desk._side(league, a, a_sends, b_sends)),
+            difficulty.appraise(league, desk._side(league, b, b_sends, a_sends)))
 
 
 def _card(p: dict) -> dict:
@@ -89,7 +89,7 @@ def counter_options(league: dict, proposer: str, proposer_sends: list[str], riva
     players, legal and scoring at least the rival's margin. Asks that still leave the
     proposer better off come first, and the smallest asks first among those."""
     by_id = {p["id"]: p for p in league["players"]}
-    needed = negotiation.margin()
+    needed = difficulty.margin(league, rival)
     options = []
     for p in league["players"]:
         if p["team_id"] != proposer or p["id"] in proposer_sends:
@@ -205,7 +205,7 @@ def _prepare(proposal_id: int, db_file: Path | None) -> dict:
     if offer["rules_now"]["legal"]:
         league = load_league(db_file)
         ctx["side"] = desk._side(league, rival, ctx["receives"], ctx["sends"])
-        ctx["appraisal"] = negotiation.appraise(ctx["side"])
+        ctx["appraisal"] = difficulty.appraise(league, ctx["side"])
         ctx["options"] = counter_options(league, proposer, ctx["sends"], rival, ctx["receives"])
     return ctx
 
@@ -399,8 +399,8 @@ def between_weeks(db_file: Path | None = None) -> dict:
         for position in _weakest_positions(league, buyer):
             for target in _targets(league, buyer, position, [t for t in rivals if t != buyer]):
                 # Between rivals, both sides need only their margin: a deal both teams like.
-                if (found := _package(league, buyer, target["team_id"], target, negotiation.margin(),
-                                      negotiation.margin())):
+                if (found := _package(league, buyer, target["team_id"], target,
+                                      difficulty.margin(league, target["team_id"]), difficulty.margin(league, buyer))):
                     made = (target, found)
                     break
             if made:
@@ -431,7 +431,7 @@ def between_weeks(db_file: Path | None = None) -> dict:
                         continue  # we've turned him down (or let the offer go) once this season
                     # An offer to us: the rival wants to win it, and it must look worth a look to us.
                     if (found := _package(league, buyer, OUR_TEAM, target, OUR_FLOOR,
-                                          negotiation.margin() + negotiation.OFFER_PREMIUM)):
+                                          difficulty.margin(league, buyer) + negotiation.OFFER_PREMIUM)):
                         break
                 if found:
                     break

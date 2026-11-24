@@ -21,6 +21,7 @@ import json
 import random
 from pathlib import Path
 
+from agents import difficulty
 from agents import league_db
 from agents.league_db import connect
 from agents.simulator import Game, Lineup, build_lineup, drives
@@ -295,7 +296,11 @@ def _lineup(db, team_id: str, week: int | None = None) -> Lineup:
     week = week if week is not None else _current_week(db)
     unavailable = league_db.injured_player_ids(db, team_id, week)
     order = league_db.depth_chart_order(db, team_id)
-    return build_lineup(team_id, players, starters, order=order, unavailable=unavailable)
+    lineup = build_lineup(team_id, players, starters, order=order, unavailable=unavailable)
+    # 4.5: rival teams call plays as sharply as the save's difficulty says; ours never changes.
+    lineup.play_calling = difficulty.play_calling(league_db.setting(db, "difficulty", difficulty.DEFAULT), team_id,
+                                                  league_db.setting(db, "our_team", "HAR"))
+    return lineup
 
 
 def new_game(db, game) -> Game:

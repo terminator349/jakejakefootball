@@ -18,6 +18,11 @@ The clock: a snap takes a few seconds off at the whistle. If the clock keeps
 running, the huddle and the walk to the line run off before the next snap,
 unless a team calls a timeout or the offense spikes the ball.
 
+How sharply a team calls plays is its lineup's play_calling (task 4.5): 1.0 is
+the tuning above. Higher leans harder toward the matchups and, on defense, reads
+which plays the offense favours and calls against them; lower does less of both.
+The difficulty sets it for rival teams (agents/difficulty.py).
+
 Two random streams keep games repeatable: one for the AI's calls and one for
 what happens on the field. The same seed gives the same game, and so do the
 same seed and the same calls from a person (task G8).
@@ -35,6 +40,9 @@ OVERTIME_SECONDS = 10 * 60
 MAX_OVERTIMES = 6  # a playoff game plays overtime periods until someone scores, up to this many (G6)
 TIMEOUTS_PER_HALF = 3
 HOME_EDGE = 0.6  # rating points added to the home side's units
+MATCHUP_LEAN = 0.03  # how far a play call leans toward a favourable matchup, per point (x play_calling)
+DEFENSE_READ = 0.5   # how far a defense's call leans against the offense's favoured plays, per point of
+                     # MATCHUP, x (play_calling - 1): none at 1.0, so normal play calling is as tuned in 3.1
 
 RUNS = ("run_inside", "run_outside")
 PASSES = ("pass_short", "pass_deep", "play_action", "screen")
@@ -106,6 +114,7 @@ class Lineup:
     depth: dict[str, list[dict]]
     units: dict[str, float] = field(default_factory=dict)
     unavailable: set[str] = field(default_factory=set)
+    play_calling: float = 1.0  # how sharply the AI calls this team's plays (4.5); 1.0 is the 3.1 tuning
 
     def starters(self, position: str, count: int) -> list[dict]:
         return _healthy(self.depth.get(position, []), self.unavailable, count)
@@ -253,6 +262,15 @@ def call_offense(sit: Situation, offense: Lineup, defense: Lineup, rng: random.R
             return "pass_short" if sit.distance > 1 else "run_inside"
         return "punt"
 
+    weights = offense_weights(sit, offense, defense)
+    plays = list(weights)
+    return rng.choices(plays, [weights[p] for p in plays])[0]
+
+
+def offense_weights(sit: Situation, offense: Lineup, defense: Lineup) -> dict[str, float]:
+    """How likely the offense is to call each play from scrimmage (unnormalized)."""
+    lead, late = sit.lead, sit.late
+    hurry, timeouts = hurrying(sit), sit.timeouts[sit.offense]
     weights = {"run_inside": 0.36, "run_outside": 0.20, "pass_short": 0.24,
                "pass_deep": 0.07, "play_action": 0.08, "screen": 0.06}
     if sit.distance <= 2:
@@ -285,9 +303,8 @@ def call_offense(sit: Situation, offense: Lineup, defense: Lineup, rng: random.R
             weights[p] *= 1.4
     # Lean toward what works against this defense: a weak unit gets attacked.
     for play, (unit, against) in UNITS.items():
-        weights[play] *= math.exp(0.03 * soften(offense.units[unit] - defense.units[against]))
-    plays = list(weights)
-    return rng.choices(plays, [weights[p] for p in plays])[0]
+        weights[play] *= math.exp(MATCHUP_LEAN * offense.play_calling * soften(offense.units[unit] - defense.units[against]))
+    return weights
 
 
 def call_defense(sit: Situation, defense: Lineup, offense: Lineup, rng: random.Random) -> str:
@@ -301,6 +318,14 @@ def call_defense(sit: Situation, defense: Lineup, offense: Lineup, rng: random.R
     if sit.late and sit.lead < 0:  # the defense is ahead late: keep everything in front
         weights["deep_zone"] = weights["deep_zone"] * 2 + 0.2
         weights["blitz"] *= 0.5
+    if defense.play_calling != 1.0 and sit.down < 4:
+        # Read the offense (4.5): favour the calls that do best against the plays it's likely
+        # to run here; below 1.0, the reverse.
+        likely = offense_weights(sit, offense, defense)
+        total = sum(likely.values()) or 1.0
+        for call in weights:
+            against = -sum(w / total * MATCHUP[play][call] for play, w in likely.items())
+            weights[call] *= math.exp(DEFENSE_READ * (defense.play_calling - 1.0) * against)
     calls = list(weights)
     return rng.choices(calls, [weights[c] for c in calls])[0]
 

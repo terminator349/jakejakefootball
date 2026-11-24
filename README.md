@@ -53,7 +53,8 @@ giving orders need `OPENROUTER_API_KEY` in `.env`; without it, the rival GMs
 answer by the rules alone. The other agents join the game as they are built.
 
 1. **Start a game.** Give it a name (and a seed if you want a season you can
-   repeat), and pick the generated league or **Real 2025 players** (4.4, below). Each game is its own save in `saves/`, saved as you play. Continue
+   repeat), pick the generated league or **Real 2025 players** (4.4, below),
+   and a difficulty: easy, normal or hard (4.5, below). Each game is its own save in `saves/`, saved as you play. Continue
    or load a game from the same screen.
 2. **Each week** shows the matchup, both records, and **your GM's briefing**
    (G3, below): our record and standing, last week's result and standouts, the
@@ -640,7 +641,7 @@ an offer to us                -> Offers to us, with our GM's read   Accept / Rej
 - **Every GM scores a trade the same way**, by what it does for its own team:
   `score = market value gained - 0.5 x salary taken on + 0.3 x unit points`
   (tackling left out: no play uses it). A team accepts at its margin (0.25 at
-  normal difficulty), counters a trade short by less than 6, and rejects the
+  normal difficulty; -0.5 on easy and 1.0 on hard, 4.5), counters a trade short by less than 6, and rejects the
   rest. The Trade Desk's `evaluate_trade` gives each side's **appraisal**, so
   every agent sees the same number.
 - **Plain Python sets the limits, the model answers within them.** Before a
@@ -950,6 +951,45 @@ pytest tests/test_real_league.py   # the league's shape, ratings, payrolls and b
 
 Done when: a new game can start with real players, rated from real stats, on
 the same rules and scale as the generated league.
+
+## 4.5: difficulty, easy, normal or hard
+
+**New game** now asks for a difficulty, kept in the save. It sets how shrewd the
+five rival front offices are; the Herons' own GM and play calling are the same
+at every level. The levels are in `agents/difficulty.py`.
+
+```
+                      easy                       normal              hard
+a rival accepts a     scoring -0.5 or more       +0.25 or more       +1.0 or more
+trade for itself
+rival play calling    leans into the matchups    as tuned in 3.1     attacks our weakest units
+(PLAY_CALLING)        that favour us (-0.5)      (1.0)               harder, reads our plays (2.5)
+```
+
+- **Trades.** A rival accepts a trade that scores at least its margin
+  (`agents/negotiation.py`, 2.2). The save's difficulty now sets that margin for
+  every rival, wherever a trade is judged: the Trade Desk's `evaluate_trade`,
+  rival GMs answering our offers, their counteroffers, their trades with each
+  other and their offers to us. Our own side always uses normal's 0.25. The
+  negotiation skill's `appraise.py` defaults to the loaded game's difficulty.
+- **Play calling.** Each lineup has a `play_calling` strength (1.0 for the
+  Herons). A rival's offense leans toward plays that attack our weakest units by
+  that much more (or, on easy, less: toward our strengths), and its defense reads
+  which plays our offense favours in that situation and calls against them
+  (`DEFENSE_READ`). At 1.0 neither changes, so **normal is exactly the game
+  before 4.5**: the same seed plays the same season.
+- **Measured** on 1,000 games of the Herons against the rivals (generated league,
+  week 1 rosters): the Herons win 38% on easy, 30% on normal and 24% on hard,
+  scoring about 20 points a game each time but allowing 24.2, 26.7 and 28.6.
+- **In the game**, the save list and the header say *easy* or *hard* (nothing
+  for normal). A save from before 4.5 plays at normal.
+
+```powershell
+pytest tests/test_difficulty.py   # the save, the rivals' margins, rival play calling, the title screen
+```
+
+Done when: New game offers easy, normal and hard, the save keeps it, and the
+rivals bargain and call plays to match.
 
 ## 3.2: Coaching and Medical agents (built ahead of schedule)
 

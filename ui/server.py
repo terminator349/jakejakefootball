@@ -86,7 +86,8 @@ async def list_saves(request, body):
 async def new_game(request, body):
     seed = body.get("seed")
     path = saves.new_game(body.get("name", ""), season_seed=int(seed) if seed not in (None, "") else None,
-                          overwrite=bool(body.get("overwrite")), league=body.get("league") or "generated")
+                          overwrite=bool(body.get("overwrite")), league=body.get("league") or "generated",
+                          difficulty=body.get("difficulty") or "normal")
     saves.load_game(path.stem)
     return {"loaded": path.stem}
 
@@ -274,6 +275,7 @@ async def hub(request, body):
                      key=lambda p: -p["overall"])
     return {"save": active_save(), **week, "league": league_db.league_kind(),
             "league_name": league_db.LEAGUES[league_db.league_kind()],
+            "difficulty": league_db.difficulty(),  # 4.5: easy, normal or hard
             "our_qb": our_qbs[0]["name"] if our_qbs else None,  # for the order examples (4.4: real names too)
             "api_key_set": bool(os.getenv("OPENROUTER_API_KEY")),
             "briefing": None if week["regular_season_over"] else briefing.stored(week["week"]),  # G3

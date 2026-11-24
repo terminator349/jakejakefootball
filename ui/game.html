@@ -138,10 +138,16 @@ dialog .close { position: sticky; top: 0; display: flex; justify-content: space-
           <option value="generated">Generated league</option>
           <option value="real">Real 2025 players</option>
         </select>
+        <select name="difficulty" title="How shrewd the rival front offices are: their trades and their play calling">
+          <option value="easy">Easy</option>
+          <option value="normal" selected>Normal</option>
+          <option value="hard">Hard</option>
+        </select>
         <button class="btn primary">Start</button>
       </form>
       <p class="note">Each game is its own save in <code>saves/</code>. It saves as you play.
-        <b>Real 2025 players</b> fills the six teams with real NFL players, rated from their 2025 stats (nflverse).</p>
+        <b>Real 2025 players</b> fills the six teams with real NFL players, rated from their 2025 stats (nflverse).
+        <b>Difficulty</b> sets how hard rival GMs bargain and how well rival teams call plays: on hard they attack your weak spots and read your plays.</p>
     </div>
     <div class="card" style="margin-top:16px">
       <h2>Load a game</h2>
@@ -195,7 +201,7 @@ async function showTitle() {
   $$(".tab").forEach(t => t.style.display = "none");
   const { saves } = await call("/api/saves");
   const ok = saves.filter(s => !s.outdated);
-  const line = s => `<span>${esc(s.name)}</span><span class="meta">${s.week > 17 ? "season over" : "week " + s.week} · ${s.team_id} ${recordOf(s)}${s.league === "real" ? " · real players" : ""}</span>`;
+  const line = s => `<span>${esc(s.name)}</span><span class="meta">${s.week > 17 ? "season over" : "week " + s.week} · ${s.team_id} ${recordOf(s)}${s.league === "real" ? " · real players" : ""}${s.difficulty && s.difficulty !== "normal" ? " · " + s.difficulty : ""}</span>`;
   $("#continue").innerHTML = ok.length ? `<button class="btn primary" data-load="${esc(ok[0].name)}">Continue: ${esc(ok[0].name)}</button>
       <span class="note">&nbsp;${ok[0].week > 19 ? "season over" : ok[0].week > 17 ? "playoffs" : "week " + ok[0].week}, ${recordOf(ok[0])}</span>`
     : `<p class="note">No saved games yet. Start one below.</p>`;
@@ -206,7 +212,7 @@ async function showTitle() {
 }
 function header() {
   const t = H.team, played = t.wins + t.losses + t.ties > 0;
-  $("#teamline").innerHTML = `<b>${esc(t.city)} ${esc(t.name)}</b> · ${t.record}${played ? ` · ${nth(t.rank)} of ${t.teams}` : ""} · save <b>${esc(H.save)}</b>${H.league === "real" ? " · real 2025 players" : ""}`;
+  $("#teamline").innerHTML = `<b>${esc(t.city)} ${esc(t.name)}</b> · ${t.record}${played ? ` · ${nth(t.rank)} of ${t.teams}` : ""} · save <b>${esc(H.save)}</b>${H.league === "real" ? " · real 2025 players" : ""}${H.difficulty && H.difficulty !== "normal" ? " · " + H.difficulty : ""}`;
   $("#chips").innerHTML = `
     <span class="chip">${H.season_over ? "<b>Season over</b>" : H.playoff_round ? `Playoffs: <b>${H.playoff_round.toLowerCase()}</b>` : `Week <b>${H.week}</b> of ${H.season_games}`}</span>
     <span class="chip">Cap space <b>$${t.cap_space.toFixed(1)}M</b></span>
@@ -846,7 +852,8 @@ $("#new-game").onsubmit = async e => {
   e.preventDefault();
   const f = new FormData(e.target);
   try {
-    await call("/api/saves/new", { name: f.get("name"), seed: f.get("seed"), league: f.get("league") });
+    await call("/api/saves/new", { name: f.get("name"), seed: f.get("seed"), league: f.get("league"),
+                                   difficulty: f.get("difficulty") });
     e.target.reset(); toast(`New game ${f.get("name")} started. Good luck.`); await refresh();
   } catch (err) { fail(err); }
 };

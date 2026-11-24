@@ -15,7 +15,7 @@ from agents.tools import get_roster, list_teams
 
 def test_database_holds_exactly_the_seed(scratch_db):
     seed = json.loads(league_db.SEED_FILE.read_text())
-    assert league_db.load_league() == seed
+    assert league_db.load_league() == {**seed, "difficulty": "normal"}  # the save adds its difficulty (4.5)
 
 
 def test_rosters_and_contracts_are_tables(scratch_db):

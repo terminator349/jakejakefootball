@@ -328,16 +328,18 @@ class OutdatedDatabase(Exception):
 
 
 def build(db_file: Path | None = None, seed_file: Path | None = None, season_seed: int | None = None,
-          league: str | None = None) -> None:
+          league: str | None = None, difficulty: str = "normal") -> None:
     """Create the database from the seed, at week 1 with a fresh schedule, replacing
     any database already there. `league` picks the seed from LEAGUES (default: the
-    generated league)."""
+    generated league); `difficulty` is easy, normal or hard (task 4.5)."""
+    from agents import difficulty as levels
     from agents.season import make_schedule  # season imports this module
 
 
     # Paths are read at call time, so tests can point DB_FILE at a scratch database.
     if league is not None and league not in SEED_FILES:
         raise ValueError(f"Unknown league {league!r}. Valid: {list(SEED_FILES)}")
+    levels.check(difficulty)
     db_file = db_file or DB_FILE
     seed_file = seed_file or (SEED_FILES[league] if league else SEED_FILE)
     if not seed_file.exists():
@@ -352,7 +354,8 @@ def build(db_file: Path | None = None, seed_file: Path | None = None, season_see
                          + INJURY_SCHEMA + SCOUTING_SCHEMA + MEMORY_SCHEMA)
         db.executemany("INSERT INTO settings VALUES (?, ?)",
                        [("sport", json.dumps(seed["sport"])), ("our_team", json.dumps(seed["our_team"])),
-                        ("league", json.dumps(seed.get("league", "generated")))])
+                        ("league", json.dumps(seed.get("league", "generated"))),
+                        ("difficulty", json.dumps(difficulty))])
         rules = {k: v for k, v in seed["rules"].items() if k != "starters_per_position"}
         db.executemany("INSERT INTO rules VALUES (?, ?)", [(k, json.dumps(v)) for k, v in rules.items()])
         db.executemany("INSERT INTO positions VALUES (?, ?, ?)",
@@ -437,7 +440,23 @@ def load_league(db_file: Path | None = None) -> dict:
         db.close()
 
     return {"sport": settings["sport"], "our_team": settings["our_team"], "rules": rules,
-            "teams": teams, "players": players}
+            "teams": teams, "players": players,
+            "difficulty": settings.get("difficulty", "normal")}  # 4.5; a save from before it is normal
+
+
+def setting(db: sqlite3.Connection, key: str, default):
+    """One value from the settings table, or `default` for a database made before it existed."""
+    row = db.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
+    return json.loads(row[0]) if row else default
+
+
+def difficulty(db_file: Path | None = None) -> str:
+    """The save's difficulty: easy, normal or hard (task 4.5). A save from before 4.5 is normal."""
+    db = connect(db_file)
+    try:
+        return setting(db, "difficulty", "normal")
+    finally:
+        db.close()
 
 
 def league_kind(db_file: Path | None = None) -> str:

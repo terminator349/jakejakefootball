@@ -37,6 +37,7 @@ from functools import cache
 from pathlib import Path
 
 from agents import negotiation, rules
+from agents import difficulty
 from agents.league_db import connect, load_league
 from agents.simulator import build_lineup
 
@@ -120,7 +121,7 @@ def evaluate(trade: rules.Trade, db_file: Path | None = None) -> dict:
     result["teams"] = {trade.team_a: _side(league, trade.team_a, trade.a_sends, trade.b_sends),
                        trade.team_b: _side(league, trade.team_b, trade.b_sends, trade.a_sends)}
     for side in result["teams"].values():
-        side["appraisal"] = negotiation.appraise(side)  # how that team scores it (2.2)
+        side["appraisal"] = difficulty.appraise(league, side)  # how that team scores it (2.2), at its level (4.5)
     result["note"] = ("market_value is what the league pays a veteran of that position and overall, $M per season; "
                       "surplus is market value minus salary. Unit changes are on the simulator's 25-99 scale. "
                       "appraisal is how that team scores the trade (market value gained - 0.5 x salary taken on "

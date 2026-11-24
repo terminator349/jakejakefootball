@@ -14,6 +14,7 @@ import re
 import secrets
 from pathlib import Path
 
+from agents import difficulty as levels
 from agents import league_db
 
 SAVES_DIR = Path(__file__).parent.parent / "saves"
@@ -28,17 +29,21 @@ def save_path(name: str) -> Path:
     return SAVES_DIR / f"{name}.db"
 
 
-def new_game(name: str, season_seed: int | None = None, overwrite: bool = False, league: str = "generated") -> Path:
+def new_game(name: str, season_seed: int | None = None, overwrite: bool = False, league: str = "generated",
+             difficulty: str = "normal") -> Path:
     """Start a new game in saves/<name>.db, at week 1 of a fresh season. Picks a random
     season seed unless one is given. Refuses to replace an existing save unless told to.
-    `league` is "generated" or "real" (task 4.4: the franchises filled with real players)."""
+    `league` is "generated" or "real" (task 4.4: the franchises filled with real players), and
+    `difficulty` easy, normal or hard (task 4.5)."""
     if league not in league_db.LEAGUES:
         raise ValueError(f"Unknown league {league!r}. Valid: {list(league_db.LEAGUES)}")
+    levels.check(difficulty)
     path = save_path(name)
     if path.exists() and not overwrite:
         raise FileExistsError(f"There is already a save called {name!r}.")
     SAVES_DIR.mkdir(exist_ok=True)
-    league_db.build(path, season_seed=secrets.randbelow(2**31) if season_seed is None else season_seed, league=league)
+    league_db.build(path, season_seed=secrets.randbelow(2**31) if season_seed is None else season_seed, league=league,
+                    difficulty=difficulty)
     return path
 
 
@@ -77,12 +82,13 @@ def list_saves() -> list[dict]:
             our_team = db.execute("SELECT json_extract(value, '$') FROM settings "
                                   "WHERE key = 'our_team'").fetchone()[0]
             league = db.execute("SELECT json_extract(value, '$') FROM settings WHERE key = 'league'").fetchone()
+            level = league_db.setting(db, "difficulty", "normal")
             week = db.execute("SELECT current_week FROM game").fetchone()[0]
             record = db.execute("SELECT wins, losses, ties FROM standings WHERE team_id = ?",
                                 (our_team,)).fetchone()
         finally:
             db.close()
         saves.append({"name": path.stem, "outdated": False, "week": week, "team_id": our_team,
-                      "league": league[0] if league else "generated",
+                      "league": league[0] if league else "generated", "difficulty": level,
                       "wins": record["wins"], "losses": record["losses"], "ties": record["ties"]})
     return saves
