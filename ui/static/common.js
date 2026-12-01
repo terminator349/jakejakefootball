@@ -73,7 +73,7 @@ function boxScoreHtml(b, ourTeam) {
         <div><b>Passing</b>${lead("pass_yds", p => `${p.pass_cmp}/${p.pass_att}, ${p.pass_yds} yds, ${p.pass_td || 0} TD, ${p.int_thrown || 0} INT`)}</div>
         <div><b>Rushing</b>${lead("rush_yds", p => `${p.rush_att} for ${p.rush_yds} yds, ${p.rush_td || 0} TD`)}</div>
         <div><b>Receiving</b>${lead("rec_yds", p => `${p.rec} for ${p.rec_yds} yds, ${p.rec_td || 0} TD`)}</div>
-        <div><b>Sacks</b>${lead("def_sacks", p => `${p.def_sacks}`)}<b style="margin-top:6px">Interceptions</b>${lead("def_int", p => `${p.def_int}`)}</div>
+        <div><b>Sacks</b>${lead("def_sacks", p => `${p.def_sacks}`)}<b style="margin-top:8px">Interceptions</b>${lead("def_int", p => `${p.def_int}`)}</div>
       </div></div>
     <h3>Drives <span class="sub">${b.drives.length} possessions</span></h3>
     <div class="scroll">${driveTable(b, b.drives, ourTeam)}</div>

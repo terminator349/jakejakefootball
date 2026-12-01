@@ -23,7 +23,7 @@ pre { font: 12px/1.45 var(--mono); background: var(--bg); border: 1px solid var(
 .game .teams { min-width: 150px; }
 .final { font-variant-numeric: tabular-nums; font-weight: 600; }
 .toolcard { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 8px 0; cursor: pointer; }
-.toolcard:hover { border-color: var(--accent); }
+.toolcard:hover { border-color: var(--muted); }
 .toolcard .desc { color: var(--muted); font-size: 12px; white-space: pre-wrap; max-height: 3.2em; overflow: hidden; }
 .examples { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
 .examples button { font-size: 12px; }
@@ -288,7 +288,7 @@ async function loadTeams() {
   $("#teams").innerHTML = `<table><tr><th>Team</th><th class="num">Payroll</th><th class="num">Cap space</th><th></th></tr>
     ${data.teams.map(t => `<tr class="click ${t.id === data.our_team ? "ours" : ""}" data-team="${t.id}"><td><b>${t.id}</b> ${esc(t.city)} ${esc(t.name)}</td>
       <td class="num">$${t.payroll.toFixed(1)}M</td><td class="num">$${t.cap_space.toFixed(1)}M</td>
-      <td style="width:90px"><span class="gapbar" style="width:${Math.max(2, 80 * t.cap_space / maxSpace)}px;background:var(--accent)"></span></td></tr>`).join("")}</table>`;
+      <td style="width:90px"><span class="gapbar" style="width:${Math.max(2, 80 * t.cap_space / maxSpace)}px;background:var(--muted)"></span></td></tr>`).join("")}</table>`;
   for (const sel of ["#roster-team", "#cmp-team", ...$$(".side-team")]) {
     const el = typeof sel === "string" ? $(sel) : sel;
     const keep = el.value || (el.closest("[data-side]") ? state.trade[el.closest("[data-side]").dataset.side].team : data.our_team);

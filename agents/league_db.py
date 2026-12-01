@@ -49,7 +49,8 @@ DB_FILE = DEFAULT_DB_FILE  # the database the tools use; a loaded game points th
 # 8: task G6 leaves the playoffs out of the standings.
 # 9: task 4.1 adds the scouting team's reports.
 # 10: task 4.2 keeps the GM's answers to the owner's questions, for its memory.
-SCHEMA_VERSION = 10
+# 11: task 5.1 keeps Coaching's game plan for each of our games.
+SCHEMA_VERSION = 11
 
 # The season seed for data/league.db. A new game picks its own (agents/saves.py).
 DEFAULT_SEASON_SEED = 2026
@@ -288,6 +289,17 @@ CREATE TABLE IF NOT EXISTS gm_answers (
 );
 """
 
+GAME_PLAN_SCHEMA = """
+-- Coaching's game plan for our game each week (task 5.1, agents/gameday.py), written
+-- once from plain Python's matchup facts and kept, like the briefing.
+CREATE TABLE IF NOT EXISTS game_plans (
+    week    INTEGER PRIMARY KEY,
+    plan    TEXT NOT NULL,                              -- JSON: headline, paragraphs, keys
+    written TEXT NOT NULL,                              -- when, in UTC
+    cost    REAL                                        -- what the model calls cost, in $
+);
+"""
+
 INJURY_SCHEMA = """
 -- Injuries and the depth chart (task 3.2).
 CREATE TABLE IF NOT EXISTS injuries (
@@ -317,7 +329,7 @@ CREATE TABLE IF NOT EXISTS depth_chart (
 # the Trade Desk's table too, and the step from 6 adds injuries whichever way it came.
 MIGRATIONS = {1: GAME_LOG_SCHEMA, 2: LIVE_SCHEMA, 3: BRIEFING_SCHEMA, 4: TRADE_DESK_SCHEMA,
               5: TRADE_DESK_SCHEMA + ORDERS_SCHEMA, 6: INJURY_SCHEMA, 7: PLAYOFF_SCHEMA, 8: SCOUTING_SCHEMA,
-              9: MEMORY_SCHEMA}
+              9: MEMORY_SCHEMA, 10: GAME_PLAN_SCHEMA}
 
 # The MCP server runs tool calls in parallel threads; only one may build a missing database.
 _build_lock = threading.Lock()
@@ -351,7 +363,8 @@ def build(db_file: Path | None = None, seed_file: Path | None = None, season_see
     tmp_file.unlink(missing_ok=True)
     with sqlite3.connect(tmp_file) as db:
         db.executescript(SCHEMA + STANDINGS_VIEW + GAME_LOG_SCHEMA + LIVE_SCHEMA + BRIEFING_SCHEMA + TRADE_DESK_SCHEMA + ORDERS_SCHEMA
-                         + INJURY_SCHEMA + SCOUTING_SCHEMA + MEMORY_SCHEMA)
+                         + INJURY_SCHEMA + SCOUTING_SCHEMA + MEMORY_SCHEMA
+                         + GAME_PLAN_SCHEMA)
         db.executemany("INSERT INTO settings VALUES (?, ?)",
                        [("sport", json.dumps(seed["sport"])), ("our_team", json.dumps(seed["our_team"])),
                         ("league", json.dumps(seed.get("league", "generated"))),

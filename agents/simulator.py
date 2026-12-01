@@ -309,6 +309,14 @@ def offense_weights(sit: Situation, offense: Lineup, defense: Lineup) -> dict[st
 
 def call_defense(sit: Situation, defense: Lineup, offense: Lineup, rng: random.Random) -> str:
     """The AI's defensive call."""
+    weights = defense_weights(sit, defense, offense)
+    calls = list(weights)
+    return rng.choices(calls, [weights[c] for c in calls])[0]
+
+
+def defense_weights(sit: Situation, defense: Lineup, offense: Lineup) -> dict[str, float]:
+    """How likely the defense is to make each call (unnormalized). Coaching's suggested
+    call (agents/gameday.py) reads these to know what our offense will likely face."""
     if sit.distance <= 2:
         weights = {"base": 0.30, "blitz": 0.15, "cover_2": 0.10, "deep_zone": 0.0, "run_stuff": 0.45}
     elif sit.down >= 3 and sit.distance >= 7:
@@ -326,8 +334,7 @@ def call_defense(sit: Situation, defense: Lineup, offense: Lineup, rng: random.R
         for call in weights:
             against = -sum(w / total * MATCHUP[play][call] for play, w in likely.items())
             weights[call] *= math.exp(DEFENSE_READ * (defense.play_calling - 1.0) * against)
-    calls = list(weights)
-    return rng.choices(calls, [weights[c] for c in calls])[0]
+    return weights
 
 
 # ---- The game --------------------------------------------------------------

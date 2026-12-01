@@ -6,102 +6,107 @@
 <title>Front Office</title>
 <link rel="stylesheet" href="/static/common.css">
 <style>
-.brand { font-size: 18px; margin: 0; }
+.brand { font: 500 20px var(--score); text-transform: uppercase; margin: 0; }
 .teamline { color: var(--muted); font-size: 13px; }
-.teamline b { color: var(--ink); }
+.teamline b { color: var(--ink); font-weight: 500; }
 header .top .grow { flex: 1; }
-.title { max-width: 760px; margin: 40px auto; }
-.title .hero { padding: 28px 24px; }
-.title .hero h1 { font-size: 28px; margin: 0 0 6px; }
-.title .hero p { color: var(--muted); margin: 0 0 18px; max-width: 56ch; }
+.title { max-width: 760px; margin: 48px auto; }
+.title .hero { padding: 32px 24px; }
+.title .hero h1 { font: 500 40px/1.1 var(--score); text-transform: uppercase; margin: 0 0 8px; }
+.title .hero p { color: var(--muted); margin: 0 0 16px; max-width: 56ch; }
 .title form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .title form input[name=name] { flex: 1; min-width: 160px; }
 .title form input[name=seed] { width: 120px; }
-.savelist button.btn { width: 100%; text-align: left; display: flex; justify-content: space-between; gap: 10px; margin: 6px 0; padding: 10px 12px; }
-.savelist .meta { color: var(--muted); font-size: 12px; }
+.savelist button.btn { width: 100%; text-align: left; display: flex; justify-content: space-between; gap: 12px; margin: 8px 0; padding: 12px; }
+.savelist .meta { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .versus { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin: 12px 0 16px; }
-.versus .team { display: flex; flex-direction: column; gap: 2px; }
+.versus .team { display: flex; flex-direction: column; gap: 4px; }
 .versus .team.right { text-align: right; }
-.versus .team b { font-size: 24px; }
+.versus .team b { font: 500 32px/1 var(--score); }
 .versus .team .rec { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .versus .at { color: var(--muted); font-size: 13px; }
-.versus .ours b { color: var(--accent); }
-ul.notes { margin: 0; padding-left: 18px; } ul.notes li { margin: 5px 0; }
-.briefing h3 { font-size: 16px; margin: 2px 0 8px; }
+.versus .ours b { color: var(--us-ink); }
+ul.notes { margin: 0; padding-left: 20px; } ul.notes li { margin: 4px 0; }
+.briefing h3 { font-size: 16px; margin: 0 0 8px; }
 .briefing p { margin: 0 0 8px; }
 .briefing .watch { color: var(--muted); }
 details.notes-toggle { margin-top: 8px; font-size: 13px; }
 details.notes-toggle summary { cursor: pointer; color: var(--muted); }
-.ask-examples { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.ask-examples { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
 .ask-examples button { font-size: 12px; }
 .gm-answer { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-ul.orders { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
-ul.orders li { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
-.move { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
-.move.done { padding: 6px 10px; margin: 6px 0; }
-.move-head { margin-bottom: 6px; }
-.move p { margin: 6px 0; }
+ul.orders { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+ul.orders li { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; }
+.move { border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.move.done { padding: 8px 12px; margin: 8px 0; }
+.move-head { margin-bottom: 8px; }
+.move p { margin: 8px 0; }
 table.move-sides { width: 100%; border-collapse: collapse; font-size: 13px; }
-table.move-sides th { text-align: left; font-weight: 600; color: var(--muted); width: 70px; }
-table.move-sides td, table.move-sides th { padding: 3px 6px 3px 0; }
+table.move-sides th { text-align: left; font-weight: 500; color: var(--muted); width: 72px; }
+table.move-sides td, table.move-sides th { padding: 4px 8px 4px 0; }
 .warn-text { color: var(--warn); }
-ul.news { margin: 0 0 10px; padding-left: 18px; }
+ul.news { margin: 0 0 12px; padding-left: 20px; }
 .card.deadline { border-color: var(--warn); }
 p.reply { white-space: pre-line; }
-ul.scouted { list-style: none; padding: 0; margin: 6px 0 0; }
+ul.scouted { list-style: none; padding: 0; margin: 8px 0 0; }
 ul.orders ul.scouted li { border: 0; padding: 0; margin: 8px 0; display: block; }
-ul.memory { list-style: none; padding: 0; margin: 6px 0 0; }
-ul.memory li { margin: 6px 0; }
+ul.memory { list-style: none; padding: 0; margin: 8px 0 0; }
+ul.memory li { margin: 8px 0; }
 input.owner-note { flex: 1; min-width: 180px; }
 .bracket { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .bround h3 { margin: 4px 0 8px; }
-.bgame { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
-.bteam { display: grid; grid-template-columns: 22px 1fr auto; gap: 6px; padding: 2px 0; }
+.bgame { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; }
+.bteam { display: grid; grid-template-columns: 24px 1fr auto; gap: 8px; padding: 2px 0; font-variant-numeric: tabular-nums; }
 .bteam .seed { color: var(--muted); }
 .bteam.won { font-weight: 600; }
 .bteam.lost { color: var(--muted); }
 table.summary th { text-align: left; vertical-align: top; padding-right: 12px; white-space: nowrap; }
-ul.news li { margin: 3px 0; }
-.gm-answer .lead { font-size: 15px; margin: 6px 0 10px; }
-.gm-answer ul { margin: 4px 0 10px; padding-left: 18px; font-size: 13px; }
+ul.news li { margin: 4px 0; }
+.gm-answer .lead { font-size: 16px; line-height: 24px; margin: 8px 0 12px; }
+.gm-answer ul { margin: 4px 0 12px; padding-left: 20px; font-size: 13px; }
 .result-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .result-head .scoreline { margin: 0; }
-.games div { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
-.games div.ours { font-weight: 600; }
-.capbar { position: relative; height: 10px; border-radius: 5px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; min-width: 80px; }
-.capbar span { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
+.games div { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.games div.ours { color: var(--us-ink); font-weight: 500; }
+.capbar { position: relative; height: 8px; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; min-width: 80px; }
+.capbar span { position: absolute; left: 0; top: 0; bottom: 0; background: var(--muted); }
 .capbar.tight span { background: var(--warn); }
-.big { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 12px; }
-.kpis div { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.big { font: 500 28px/1.2 var(--score); font-variant-numeric: tabular-nums; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.kpis div { border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
 .kpis span { display: block; color: var(--muted); font-size: 12px; }
 .ratings { color: var(--muted); font-size: 12px; }
-tr.group td { background: var(--bg); font-weight: 600; font-size: 12px; color: var(--muted); }
+tr.group td { background: var(--bg); font-weight: 500; font-size: 12px; color: var(--muted); }
 .filters { display: flex; gap: 4px; flex-wrap: wrap; }
-.filters button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
-dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 0;
+.filters button.on { background: var(--bg); border-color: var(--muted); color: var(--ink); font-weight: 500; }
+dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); padding: 0;
   width: min(1100px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
 dialog::backdrop { background: rgba(0,0,0,.45); }
 dialog .card { border: 0; }
-dialog .close { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 10px 16px;
+dialog .close { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 12px 20px;
   background: var(--panel); border-bottom: 1px solid var(--line); z-index: 2; }
-.link { background: none; border: 0; color: var(--accent); font: inherit; cursor: pointer; padding: 0; text-decoration: underline; }
-.situation { color: var(--muted); font-size: 13px; margin: 2px 0 6px; }
-.situation b { color: var(--ink); }
-.callgroup { font-size: 12px; color: var(--muted); margin: 12px 0 6px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
-.callgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.callbtn { display: flex; flex-direction: column; align-items: stretch; gap: 3px; text-align: left; padding: 8px 10px; }
-.callbtn .top { display: flex; align-items: center; gap: 6px; }
-.callbtn .lab { font-weight: 600; }
-.callbtn kbd { font: 10px var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; margin-left: auto; }
-.callbtn .hint { font-size: 11px; color: var(--muted); }
-.callbtn .edge { font: 600 11px var(--mono); margin-right: 4px; }
+.link { background: none; border: 0; color: var(--ink); font: inherit; cursor: pointer; padding: 0; text-decoration: underline; text-underline-offset: 2px; }
+.situation { color: var(--muted); font-size: 13px; margin: 4px 0 8px; }
+.situation b { color: var(--ink); font-weight: 500; }
+.callgroup { font-size: 12px; color: var(--muted); margin: 16px 0 8px; font-weight: 500; }
+.callgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: 8px; }
+.callbtn { display: flex; flex-direction: column; align-items: stretch; gap: 4px; text-align: left; padding: 8px 12px; }
+.callbtn .top { display: flex; align-items: flex-start; gap: 8px; flex-wrap: nowrap; }
+.callbtn .lab { font-weight: 500; min-width: 0; }
+.callbtn kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; margin-left: auto; }
+.callbtn .hint { font-size: 12px; color: var(--muted); }
+.callbtn .edge { font: 500 11px var(--mono); margin-right: 4px; }
 .edge.good { color: var(--good); } .edge.bad { color: var(--bad); } .edge.even { color: var(--muted); }
 .since { font-size: 13px; max-height: 240px; overflow: auto; }
-.since div { padding: 3px 0; border-bottom: 1px solid var(--line); }
+.since div { padding: 4px 0; border-bottom: 1px solid var(--line); }
 .since .td { color: var(--good); } .since .to { color: var(--bad); }
-.threats { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
-@media (max-width: 760px) { .versus .team b { font-size: 20px; } .title { margin: 16px auto; } }
+.threats { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+.callbtn.suggested { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.callbtn .coach-tag { font-size: 11px; font-weight: 500; color: var(--us-ink); }
+.coach { margin: 8px 0 4px; padding: 8px 12px; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; font-size: 13px; }
+.coach b { font-weight: 600; }
+.plan ul.keys { margin: 4px 0 8px; padding-left: 20px; }
+@media (max-width: 760px) { .versus .team b { font-size: 24px; } .title { margin: 16px auto; } }
 </style>
 </head>
 <body>
@@ -264,6 +269,38 @@ async function writeBriefing(force = false) {
   } catch (e) { brief.failed = e?.error || String(e); }
   finally {
     brief.writing = false;
+    if (H && H.week === week && currentTab() === "week" && !gameDay && !live && !H.week_played) await weekView();
+  }
+}
+
+// ---- Coaching's game plan (5.1) ---------------------------------------------------
+// Written once a week from plain Python's matchup facts and kept in the save, like the
+// briefing; the plain notes stand in while it's written, without a key, or if it didn't check.
+const plan = { week: null, writing: false, failed: null };
+function gamePlanCard() {
+  const p = H.game_plan, notes = `<ul class="notes">${(H.game_notes || []).map(n => `<li>${esc(n)}</li>`).join("")}</ul>`;
+  if (!p && !H.game_notes?.length) return "";
+  if (p) return `<div class="card briefing plan"><h2>Coach's game plan <span class="sub">week ${p.week}</span></h2>
+    <h3>${esc(p.headline)}</h3>${p.paragraphs.map(t => `<p>${esc(t)}</p>`).join("")}
+    <b>Keys to the game</b><ul class="keys">${p.keys.map(k => `<li>${esc(k)}</li>`).join("")}</ul>
+    <p class="note">Every number in it is checked against the simulator's matchups and their play log. In <b>Call it</b>, the coach suggests each call too.</p>
+    <details class="notes-toggle"><summary>The matchup notes behind it</summary>${notes}</details></div>`;
+  let status;
+  if (!H.api_key_set) status = "The coach's written plan needs OPENROUTER_API_KEY in .env. The matchup notes:";
+  else if (plan.failed && plan.week === H.week) status = `${esc(plan.failed)} <button class="link" data-act="plan-retry">Try again</button>`;
+  else status = `<span class="spin"></span> The coach is writing this week's game plan. The matchup notes, meanwhile:`;
+  return `<div class="card plan"><h2>Coach's game plan <span class="sub">week ${H.week}</span></h2><p class="note">${status}</p>${notes}</div>`;
+}
+async function writeGamePlan(force = false) {
+  if (!H.api_key_set || H.game_plan || !H.game_notes?.length || plan.writing || (plan.week === H.week && !force)) return;
+  Object.assign(plan, { week: H.week, writing: true, failed: null });
+  const week = H.week;
+  try {
+    const p = await call("/api/hub/gameplan", {});
+    if (H && H.week === week) H.game_plan = p;
+  } catch (e) { plan.failed = e?.error || String(e); }
+  finally {
+    plan.writing = false;
     if (H && H.week === week && currentTab() === "week" && !gameDay && !live && !H.week_played) await weekView();
   }
 }
@@ -540,6 +577,7 @@ async function weekView() {
     </div>
     ${deadlineCard()}
     ${briefingCard()}
+    ${gamePlanCard()}
     <div class="card"><h2>Around the league <span class="sub">week ${H.week}</span></h2>
       ${H.news?.length ? `<ul class="news">${H.news.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
       <div class="games">${others.map(g => `<div><span>${g.away_team_id} at ${g.home_team_id}</span><span class="note">${g.home_score === null ? "not played" : `${g.away_score}-${g.home_score}`}</span></div>`).join("")}</div></div>
@@ -551,6 +589,7 @@ async function weekView() {
     ${memoryCard()}
   </div>`;
   writeBriefing();
+  writeGamePlan();
 }
 function resultsView(el, season) {
   const tw = H.this_week, o = tw.opponent;
@@ -587,7 +626,7 @@ function bracketCard(b) {
     ${r.games.length ? r.games.map(bracketGame).join("") : `<p class="empty">The semifinal winners, at the better seed.</p>`}</div>`).join("");
   return `<div class="card"><h2>Playoff bracket <span class="sub">the top ${b.seeds.length} of the regular season</span></h2>
     <div class="bracket">${rounds}</div>
-    ${b.champion ? `<p class="lead">🏆 ${esc(b.champion.city)} ${esc(b.champion.name)} win the championship.</p>` : ""}
+    ${b.champion ? `<p class="lead">${esc(b.champion.city)} ${esc(b.champion.name)} win the championship.</p>` : ""}
     <p class="note">Seeds: ${b.seeds.map(s => `${s.seed}. ${esc(s.city)} (${s.record})`).join(" · ")}. The better seed is at home, and a playoff game plays overtime until someone scores.</p></div>`;
 }
 async function playoffView(el, season) {
@@ -615,7 +654,8 @@ async function playoffView(el, season) {
         <select id="call-level" title="How much of the game you call">
           <option value="key">at key moments</option><option value="every">every snap</option></select>
       </div>
-      <p class="note">${esc(H.notes.find(n => n.startsWith("The playoffs")) || "")} A playoff game can't end in a tie: overtime goes on until someone scores.</p></div>`;
+      <p class="note">${esc(H.notes.find(n => n.startsWith("The playoffs")) || "")} A playoff game can't end in a tie: overtime goes on until someone scores.</p></div>
+      ${gamePlanCard()}`;
   } else {
     main = `<div class="card"><h2>The ${round.toLowerCase()} <span class="sub">without us</span></h2>
       <p>${esc(H.notes.find(n => n.startsWith("The playoffs")) || "")}</p>
@@ -623,6 +663,7 @@ async function playoffView(el, season) {
   }
   el.innerHTML = `<div class="grid">${main}${bracketCard(b)}
     <div class="card"><h2>Final regular-season standings</h2>${standingsTable(season.standings)}</div></div>`;
+  if (tw && !H.week_played) writeGamePlan();
 }
 async function seasonOverView(el) {
   const season = await call("/api/season"), s = H.summary, champs = s.playoffs === "won the championship";
@@ -704,7 +745,7 @@ function liveView(v) {
     <div class="situation">${timeouts}</div>
     ${last ? `<div class="lastplay ${playClassOf(last)}"><span class="sit">${last.offense} · ${quarterText(last.quarter)} ${clockText(last.clock)}</span> ${esc(last.text)}</div>` : ""}
     ${panel}
-    ${v.over ? "" : `<div class="row" style="margin-top:14px">
+    ${v.over ? "" : `<div class="row" style="margin-top:16px">
       <label class="note">Calling <select id="live-level"><option value="key" ${v.level === "key" ? "selected" : ""}>at key moments</option>
         <option value="every" ${v.level === "every" ? "selected" : ""}>every snap</option></select></label>
       <button class="btn" data-act="live-sim">Sim the rest of the game</button></div>`}
@@ -714,6 +755,7 @@ function liveView(v) {
         <div class="scroll" style="max-height:260px">${driveTable({ game: { home_team_id: h, away_team_id: a } }, v.drives, v.team)}</div></div>
     </div></div>`;
 }
+const coachLine = v => v.suggestion ? `<div class="coach"><b>Coach suggests ${esc(v.suggestion.label.toLowerCase())}.</b> ${esc(v.suggestion.reason)}</div>` : "";
 function callPanel(v) {
   const s = v.situation, moment = momentOf({ ...s, side: v.side });
   let n = 0;
@@ -721,17 +763,18 @@ function callPanel(v) {
     n += 1;
     const hint = o.edge !== undefined ? `<span class="hint">${edgeHtml(o.edge)}matchup</span>`
       : o.stops ? `<span class="hint">${o.stops.length ? "stops " + esc(o.stops.join(", ")) : "plays it straight"}${o.weak_against.length ? "; weak to " + esc(o.weak_against.join(", ")) : ""}</span>` : "";
-    return `<button class="btn callbtn" data-call="${o.call}"><span class="top"><span class="lab">${esc(o.label)}</span>${n <= 9 ? `<kbd>${n}</kbd>` : ""}</span>
+    const tip = v.suggestion?.call === o.call;
+    return `<button class="btn callbtn${tip ? " suggested" : ""}" data-call="${o.call}"><span class="top"><span class="lab">${esc(o.label)}</span>${tip ? `<span class="coach-tag">Coach</span>` : ""}${n <= 9 ? `<kbd>${n}</kbd>` : ""}</span>
       ${hint}${o.note ? `<span class="hint">${esc(o.note)}</span>` : ""}</button>`;
   };
   if (v.side === "offense") {
     const group = (name, g) => `<div class="callgroup">${name}</div><div class="callgrid">${v.options.filter(o => o.group === g).map(btn).join("")}</div>`;
-    return `<h3>Your call: offense <span class="sub">${moment}</span></h3>
+    return `<h3>Your call: offense <span class="sub">${moment}</span></h3>${coachLine(v)}
       ${group("Run", "run")}${group("Pass", "pass")}${group("Special", "special")}
       <p class="note">Each play's number is how our players match up against theirs for it. Their defensive call, which you don't see, matters too.</p>`;
   }
   const threats = v.threats.slice(0, 3).map(t => `${esc(t.play.toLowerCase())} ${signed(t.edge)}`).join(", ");
-  return `<h3>Your call: defense <span class="sub">${moment}</span></h3>
+  return `<h3>Your call: defense <span class="sub">${moment}</span></h3>${coachLine(v)}
     <div class="callgrid">${v.options.map(btn).join("")}</div>
     <p class="threats">Their best matchups against us: ${threats}.</p>`;
 }
@@ -892,6 +935,7 @@ document.addEventListener("click", async e => {
       toast(note ? "Vetoed. Your GM will remember why." : "Vetoed."); await refresh();
     }
     else if (t.dataset.act === "brief-retry") { brief.failed = null; await weekView(); await writeBriefing(true); }
+    else if (t.dataset.act === "plan-retry") { plan.failed = null; await weekView(); await writeGamePlan(true); }
     else if (t.dataset.act === "sim") await playWeek(false);
     else if (t.dataset.act === "watch") await playWeek(true);
     else if (t.dataset.call) await liveAction("/api/live/call", { game_id: live.game_id, call: t.dataset.call });

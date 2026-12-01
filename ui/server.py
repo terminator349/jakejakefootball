@@ -29,8 +29,8 @@ from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from agents import (briefing, deadline, game_loop, league_db, live, memory, orders, playoffs, rivals, rules, saves,
-                    season, tools)
+from agents import (briefing, deadline, game_loop, gameday, league_db, live, memory, orders, playoffs, rivals, rules,
+                    saves, season, tools)
 
 PROJECT_ROOT = Path(__file__).parent.parent
 UI_DIR = Path(__file__).parent
@@ -279,6 +279,7 @@ async def hub(request, body):
             "our_qb": our_qbs[0]["name"] if our_qbs else None,  # for the order examples (4.4: real names too)
             "api_key_set": bool(os.getenv("OPENROUTER_API_KEY")),
             "briefing": None if week["regular_season_over"] else briefing.stored(week["week"]),  # G3
+            **_game_plan(week),  # 5.1: Coaching's game plan for our game
             "desk": orders.desk_view(),  # G4: standing orders and the GM's proposed moves
             "offers": rivals.offers_to_us(),  # G5: rival GMs' offers to us, with our GM's read
             "memory": memory.timeline(),  # 4.2: what the front office remembers this season
@@ -286,6 +287,14 @@ async def hub(request, body):
             "deadline": None if week["regular_season_over"] else deadline.status(),  # 2.3: the trade deadline
             "playoffs": playoffs.bracket(),  # G6: the bracket, from week 18
             "summary": playoffs.summary() if week["season_over"] else None}  # G6: how the season went
+
+
+def _game_plan(week: dict) -> dict:
+    """Coaching's plan for this week's game (5.1): the one in the save, and the plain notes."""
+    if week["season_over"] or week["week_played"] or week["live"]:
+        return {"game_plan": None, "game_notes": []}
+    known = gameday.facts()
+    return {"game_plan": gameday.stored(week["week"]) if known else None, "game_notes": gameday.notes(known)}
 
 
 def _needs_a_save():
@@ -313,6 +322,14 @@ async def hub_briefing(request, body):
     if not os.getenv("OPENROUTER_API_KEY"):
         raise ValueError("The GM's briefing needs OPENROUTER_API_KEY in .env (then restart the server).")
     return await briefing.this_week()
+
+
+async def hub_game_plan(request, body):
+    """This week's game plan from the head coach (5.1): the one in the save, or written now."""
+    _needs_a_save()
+    if not os.getenv("OPENROUTER_API_KEY"):
+        raise ValueError("The coach's game plan needs OPENROUTER_API_KEY in .env (then restart the server).")
+    return await gameday.this_week()
 
 
 async def hub_ask(request, body):
@@ -434,6 +451,7 @@ app = Starlette(routes=[
     Route("/api/hub/schedule", api(hub_schedule)),
     Route("/api/hub/ask", api(hub_ask), methods=["POST"]),
     Route("/api/hub/briefing", api(hub_briefing), methods=["POST"]),
+    Route("/api/hub/gameplan", api(hub_game_plan), methods=["POST"]),
     Route("/api/hub/order", api(hub_order), methods=["POST"]),
     Route("/api/hub/order/cancel", api(hub_order_cancel), methods=["POST"]),
     Route("/api/hub/move/approve", api(hub_move_approve), methods=["POST"]),

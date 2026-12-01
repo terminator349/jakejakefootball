@@ -14,6 +14,9 @@ Two levels, as in the roadmap:
          its two-minute drill in a one-score game.
   every  the owner calls every snap, on offense and on defense.
 
+Every call comes with Coaching's suggestion (agents/gameday.py, task 5.1), worked
+out in plain Python from the same numbers; it reads the game and changes nothing.
+
 Rival games are always simmed. When our game ends it is saved like any other
 (season.save_result), and the rest of the week is played.
 """
@@ -21,7 +24,7 @@ Rival games are always simmed. When our game ends it is saved like any other
 import json
 import random
 
-from agents import season
+from agents import gameday, season
 from agents.league_db import connect
 from agents.simulator import (DEFENSE_CALLS, MATCHUP, OFFENSE_PLAYS, UNITS, Game, Situation,
                               call_offense, drives, field_goal_distance, in_field_goal_range, soften, wants_spike)
@@ -158,7 +161,7 @@ def _view(game: Game, row, level: str, first_new: int, final=None) -> dict:
     view = {"game_id": row["game_id"], "week": row["week"], "team": team, "level": level,
             "home": game.home.team_id, "away": game.away.team_id, "over": game.over,
             "score": dict(game.score), "plays": game.plays, "drives": drives(game.plays), "first_new": first_new,
-            "situation": None, "side": None, "options": [], "threats": []}
+            "situation": None, "side": None, "options": [], "threats": [], "suggestion": None}
     if not game.over:
         sit = game.situation()
         view["situation"] = {"quarter": sit.quarter, "clock": sit.clock, "offense": sit.offense,
@@ -168,6 +171,7 @@ def _view(game: Game, row, level: str, first_new: int, final=None) -> dict:
         view["options"] = _options(game, sit, team)
         if view["side"] == "defense":
             view["threats"] = _threats(game, sit)
+        view["suggestion"] = gameday.suggest(game, team)  # 5.1: Coaching's call, plain Python
     return view
 
 

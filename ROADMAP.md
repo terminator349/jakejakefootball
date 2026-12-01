@@ -4,7 +4,8 @@ The build plan from the Front Office Build Schedule (Google Sheets), one row per
 task. Fourteen weeks, from the week of Oct 26, 2026 to the week of Jan 25, 2027.
 Task numbers match the chart; the README and code use the same numbers.
 
-Status as of Nov 19, 2026 (week 4).
+Status as of Dec 1, 2026 (week 6). Phase 5 is done; G7 (the rookie draft in the
+game) and 4.3 (the org-chart screen) are still open.
 
 **Change on Nov 11: the project is now an interactive game.** The original
 tasks keep their numbers and meaning, so earlier progress reports stay correct.
@@ -81,8 +82,8 @@ GM briefing
 | W10  | Dec 28 - Jan 3 | 3.2 (done early), G6 (done early)      |
 | W11  | Jan 4 - 10     | 3.2 (done early), 4.2 (done early)     |
 | W12  | Jan 11 - 17    | 4.1 (done early), 4.3, 4.5 (done early) |
-| W13  | Jan 18 - 24    | 4.4 (stretch, done early), 5.1         |
-| W14  | Jan 25 - 31    | 5.1, 5.2                               |
+| W13  | Jan 18 - 24    | 4.4 (stretch, done early), 5.1 (done early) |
+| W14  | Jan 25 - 31    | 5.1, 5.2 (both done early)             |
 
 Milestones: the game is **playable with no AI** at the end of W4 (G2), the GM
 **briefs the owner** each week at the end of W5 (G3), the owner **calls plays
@@ -187,7 +188,7 @@ seed plus the owner's calls and rebuilt by replaying them, so it survives Save &
 quit and a restart. Offensive calls show how our players match up for each
 play; defensive calls show what each one stops and the opponent's best
 matchups. The owner can switch levels or sim the rest at any time. Coaching's
-suggested call (2.1) is still to come.
+suggested call came with 5.1.
 
 ### 1.3 Cap & Contracts agent (W4 - W5) - Done
 A specialist agent that reads payroll and contracts and says whether a move fits
@@ -334,9 +335,9 @@ Medical reports who's out and how much longer, and which position it leaves
 thinnest; Coaching sets the depth chart around that and plans the next game
 around the opponent's tendencies. Built before this merge caught up with 1.4,
 G3, G8 and 1.5, already landed on `main` in the meantime - so neither agent is
-wired into the GM's Team yet, and Call It (G8) doesn't ask Coaching for a
-suggested call. Both run standalone for now, like Analytics and Cap & Contracts
-before 1.4.
+wired into the GM's Team yet. Both run standalone for now, like Analytics and
+Cap & Contracts before 1.4. (Coaching's suggested call in Call It, and a weekly
+game plan, came with 5.1.)
 
 ```powershell
 python check_coaching.py                                              # game plan + depth chart for our team
@@ -413,14 +414,30 @@ win 38% on easy, 30% on normal and 24% on hard.
 
 ## Phase 5: Testing and submission
 
-### 5.1 Integration testing and cost check (W13 - W14)
+### 5.1 Integration testing and cost check (W13 - W14) - Done early (Dec 1)
 End-to-end tests of the full front office, including a scripted full-season
 playthrough, plus a check of what one season played costs in model tokens,
 including Coaching's game-day advice.
 
-### 5.2 Demo script, backup recording, slides (W14)
+Done Dec 1. Coaching joined game day: a suggested call on every snap of Call
+it (plain Python; following it wins 39% of games against 27.5% for the
+computer's own calls, over 600 games each way) and a weekly game plan written
+by the model and number-checked like the briefing. A scripted owner plays a
+whole season through the game's web API, checking the cap, the rosters, the
+players and the standings after every week (`tests/test_integration.py`, no
+key needed). `season_check.py` plays the same season with the agents on and
+measures it: one season (90 model calls,
+playoffs included) cost $0.105, about $0.006 a week, a third of it Coaching's
+weekly game plan; OpenRouter's own figure for the key agreed ($0.1048).
+
+### 5.2 Demo script, backup recording, slides (W14) - Done early (Dec 1)
 The demo is a live game: a few weeks of play and a trade at the deadline, with
 a recording of a full season as the backup, plus presentation slides.
+
+Done Dec 1: the demo script (`private/Demo Script.md`), a save at the deadline
+for the live part, a whole season played with the agents on as the backup
+(the save and a week-by-week transcript; the video is recorded from it), and
+an eleven-slide deck with speaker notes.
 
 ## Throughout
 The proposal's standing goals apply to every task: every decision grounded in
