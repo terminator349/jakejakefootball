@@ -5,7 +5,7 @@ task. Fourteen weeks, from the week of Oct 26, 2026 to the week of Jan 25, 2027.
 Task numbers match the chart; the README and code use the same numbers.
 
 Status as of Dec 1, 2026 (week 6). Phase 5 is done; G7 (the rookie draft in the
-game) and 4.3 (the org-chart screen) are still open.
+game) is still open.
 
 **Change on Nov 11: the project is now an interactive game.** The original
 tasks keep their numbers and meaning, so earlier progress reports stay correct.
@@ -81,7 +81,7 @@ GM briefing
 | W9   | Dec 21 - 27    | 2.3 (done early)                       |
 | W10  | Dec 28 - Jan 3 | 3.2 (done early), G6 (done early)      |
 | W11  | Jan 4 - 10     | 3.2 (done early), 4.2 (done early)     |
-| W12  | Jan 11 - 17    | 4.1 (done early), 4.3, 4.5 (done early) |
+| W12  | Jan 11 - 17    | 4.1, 4.3, 4.5 (all done early)          |
 | W13  | Jan 18 - 24    | 4.4 (stretch, done early), 5.1 (done early) |
 | W14  | Jan 25 - 31    | 5.1, 5.2 (both done early)             |
 
@@ -334,10 +334,14 @@ backup (K, P) plays its one option hurt rather than fielding nobody.
 Medical reports who's out and how much longer, and which position it leaves
 thinnest; Coaching sets the depth chart around that and plans the next game
 around the opponent's tendencies. Built before this merge caught up with 1.4,
-G3, G8 and 1.5, already landed on `main` in the meantime - so neither agent is
-wired into the GM's Team yet. Both run standalone for now, like Analytics and
-Cap & Contracts before 1.4. (Coaching's suggested call in Call It, and a weekly
-game plan, came with 5.1.)
+G3, G8 and 1.5, already landed on `main` in the meantime - so neither agent was
+wired into the GM's Team at first.
+
+Done Nov 24: both are now members of the GM's Team (`agents/gm.py`), alongside
+Analytics, Cap & Contracts and Scouting - the owner can ask the GM about an
+injury or the depth chart and it delegates to Medical or Coaching like any
+other specialist. Coaching's suggested call in Call It, and a weekly game plan,
+came with 5.1.
 
 ```powershell
 python check_coaching.py                                              # game plan + depth chart for our team
@@ -387,9 +391,12 @@ questions, its order search, the scouts and the briefing each get what bears
 on their job, and a trade the owner vetoed is refused if filed again. Memory
 lives in the save, so it lasts across weeks and through save and load.
 
-### 4.3 Org-chart screen (W12)
+### 4.3 Org-chart screen (W12) - Done early (built W5, Nov 24)
 A screen in the game showing the agent hierarchy and what each agent did this
-week.
+week. `agents/org_chart.py` builds the hierarchy straight from the GM's own
+Team (`agents/gm.py`), so it can't fall out of sync, and reads each
+specialist's weekly line from what's already in the save - no model call, no
+API key needed. See `README.md`'s 4.3 entry for the full story.
 
 ### 4.4 Real stats data (W13, stretch goal) - Done early (Nov 24)
 Load real player data in place of the generated league, if ahead of schedule.

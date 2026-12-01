@@ -79,6 +79,19 @@ ul.news li { margin: 4px 0; }
 tr.group td { background: var(--bg); font-weight: 500; font-size: 12px; color: var(--muted); }
 .filters { display: flex; gap: 4px; flex-wrap: wrap; }
 .filters button.on { background: var(--bg); border-color: var(--muted); color: var(--ink); font-weight: 500; }
+.orgchart { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.org-node { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; text-align: center; }
+.org-node b { display: block; font-weight: 600; }
+.org-node .role { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+.org-node ul.notes { text-align: left; font-size: 13px; margin-top: 8px; }
+.org-node.owner, .org-node.gm { max-width: 420px; }
+.org-node.owner { border-color: var(--us); box-shadow: inset 0 2px 0 var(--us); }  /* orange is us, as everywhere */
+.org-link { width: 1px; height: 16px; background: var(--line); }
+.org-link.sm { height: 8px; align-self: center; }
+.org-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; width: 100%; margin-top: 4px; }
+.org-branch { display: flex; flex-direction: column; align-items: center; }
+.org-row.sub { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin-top: 0; }
+.org-row.sub .org-node { padding: 8px 12px; }
 dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); padding: 0;
   width: min(1100px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
 dialog::backdrop { background: rgba(0,0,0,.45); }
@@ -124,6 +137,7 @@ dialog .close { position: sticky; top: 0; display: flex; justify-content: space-
     <button data-tab="standings">Standings</button>
     <button data-tab="schedule">Schedule</button>
     <button data-tab="cap">Cap</button>
+    <button data-tab="org">Org chart</button>
   </nav>
 </header>
 
@@ -172,6 +186,7 @@ dialog .close { position: sticky; top: 0; display: flex; justify-content: space-
   <section class="tab" id="tab-standings"><div class="card"><h2>Standings <span class="sub" id="standings-sub"></span></h2><div id="standings"></div></div></section>
   <section class="tab" id="tab-schedule"><div class="card"><h2>Our schedule <span class="sub">17 games · trade deadline after week 9</span></h2><div id="schedule"></div></div></section>
   <section class="tab" id="tab-cap"><div id="cap"></div></section>
+  <section class="tab" id="tab-org"><div class="card"><h2>Front office <span class="sub">who reports to whom, and what each one did this week</span></h2><div id="org"></div></div></section>
 </main>
 
 <dialog id="viewer"><div class="close"><b id="viewer-title"></b><button class="btn sm" id="viewer-close">Close</button></div>
@@ -230,6 +245,7 @@ async function renderTab(tab) {
   if (tab === "standings") return standingsView();
   if (tab === "schedule") return scheduleView();
   if (tab === "cap") return capView();
+  if (tab === "org") return orgChartView();
 }
 
 // ---- This week ---------------------------------------------------------------
@@ -858,6 +874,25 @@ async function capView() {
       ${expiring.length ? `<table><tr><th>Player</th><th>Pos</th><th class="num">Ovr</th><th class="num">Salary</th></tr>
       ${expiring.map(p => `<tr><td>${esc(p.name)}</td><td class="pos">${p.position}</td><td class="num">${p.overall}</td><td class="num">${money(p.salary)}</td></tr>`).join("")}</table>` : `<p class="empty">None.</p>`}</div>
   </div>`;
+}
+
+// ---- Org chart (4.3): the agent hierarchy and what each one did this week -------------
+async function orgChartView() {
+  const chart = await call("/api/hub/org_chart");
+  const owner = chart.hierarchy.find(n => n.reports_to === null);
+  const gm = chart.hierarchy.find(n => n.reports_to === owner.name);
+  const specialists = chart.hierarchy.filter(n => n.reports_to === gm.name);
+  const childrenOf = n => chart.hierarchy.filter(c => c.reports_to === n.name);
+  const node = (n, extra = "") => `<div class="org-node ${extra}"><b>${esc(n.name)}</b><p class="role">${esc(n.role)}</p>
+    ${chart.activity[n.name] ? `<ul class="notes">${chart.activity[n.name].map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}</div>`;
+  const specialistCard = n => {
+    const kids = childrenOf(n);
+    return `<div class="org-branch">${node(n)}${kids.length ? `<div class="org-link sm"></div>
+      <div class="org-row sub">${kids.map(k => node(k)).join("")}</div>` : ""}</div>`;
+  };
+  $("#org").innerHTML = `<p class="note">Week ${chart.week}.</p>
+    <div class="orgchart">${node(owner, "owner")}<div class="org-link"></div>${node(gm, "gm")}<div class="org-link"></div>
+    <div class="org-row">${specialists.map(specialistCard).join("")}</div></div>`;
 }
 
 // ---- Box score and replays -------------------------------------------------------

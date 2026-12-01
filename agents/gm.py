@@ -9,11 +9,14 @@ no data tools of its own, so every number it gives comes from a specialist.
                 -> Cap & Contracts  (League Office: payroll, cap fit, trade checks)
                 -> Scouting         (a team of its own, 4.1: trade targets, and Draft Day)
                      -> Pro scout, offense / Pro scout, defense / Draft
+                -> Coaching         (League Office: depth chart, opponent tendencies)
+                -> Medical          (League Office: injuries)
 
-Each specialist keeps its own tools and structured report. Analytics and Cap &
-Contracts each start their own League Office server, with their own slice of
-its tools, pointed at the same league. Specialists see what the others said
-earlier in the run, so Cap & Contracts can price the player Analytics found.
+Each specialist keeps its own tools and structured report. Analytics, Cap &
+Contracts, Coaching and Medical each start their own League Office server, with
+their own slice of its tools, pointed at the same league. Specialists see what
+the others said earlier in the run, so Cap & Contracts can price the player
+Analytics found, or Coaching can weigh an injury Medical just reported.
 Scouting (agents/scouting.py) is a team itself, so the org chart has a second
 level: its director hands each question to a pro scout or the Draft desk.
 """
@@ -27,7 +30,7 @@ from agno.agent import Agent
 from agno.team import Team, TeamMode
 from pydantic import BaseModel, Field
 
-from agents import analytics, cap_contracts, draft_desk, memory, scouting, skills
+from agents import analytics, cap_contracts, coaching, draft_desk, medical, memory, scouting, skills
 from agents.analytics import specialist_model
 from agents.tools import list_teams
 
@@ -72,10 +75,11 @@ def ground_report(report: GMReport) -> GMReport:
     return ours.model_copy(update={"team_id": team_id})
 
 
-def build_gm_team(analytics_office, cap_office, draft_file: Path = draft_desk.RESULTS_FILE,
-                  debug: bool = False, db_file: Path | None = None, remembered: str | None = None) -> Team:
-    """The GM and its three specialists, Scouting a team of its own. Pass connected League
-    Office tools for the two League Office specialists (see `front_office()`, which opens them)."""
+def build_gm_team(analytics_office, cap_office, coaching_office, medical_office,
+                  draft_file: Path = draft_desk.RESULTS_FILE, debug: bool = False,
+                  db_file: Path | None = None, remembered: str | None = None) -> Team:
+    """The GM and its five specialists, Scouting a team of its own. Pass connected League
+    Office tools for the four League Office specialists (see `front_office()`, which opens them)."""
     return Team(
         name="General Manager",
         role="General manager of the Harbor City Herons, the owner's one point of contact.",
@@ -85,6 +89,8 @@ def build_gm_team(analytics_office, cap_office, draft_file: Path = draft_desk.RE
             analytics.build_analytics_agent(analytics_office, debug=debug),
             cap_contracts.build_cap_contracts_agent(cap_office, debug=debug),
             scouting.build_scouting_team(db_file=db_file, draft_file=draft_file, debug=debug),
+            coaching.build_coaching_agent(coaching_office, debug=debug),
+            medical.build_medical_agent(medical_office, debug=debug),
         ],
         instructions=[
             "You are the general manager of the Harbor City Herons (team id HAR) in a six-team American "
@@ -98,9 +104,14 @@ def build_gm_team(analytics_office, cap_office, draft_file: Path = draft_desk.RE
             "us, what each would add, the one-for-one trade his team should take, and a grade. Also Draft Day, the "
             "separate draft of real NFL players (its order, each team's picks, rookie salaries, who went "
             "undrafted), through its Draft desk; Draft Day's rosters are not the league's rosters.",
+            "Coaching: who starts at each position right now (the depth chart), changes to it around an "
+            "injury, and how to plan the next game around the opponent's tendencies.",
+            "Medical: who is hurt right now, for how many more games, and which position group an injury "
+            "leaves thinnest.",
             "Ask only the specialists the question needs. When it needs more than one, ask them in order and "
             "pass on what you learned: e.g. ask Analytics for the weakness, then Scouting for targets at that "
-            "position, then Cap & Contracts whether the best one's salary fits our cap.",
+            "position, then Cap & Contracts whether the best one's salary fits our cap; or ask Medical who's "
+            "hurt, then ask Coaching how the depth chart should change around it.",
             "Give each specialist one complete, specific task: the team ids, positions, players and salaries "
             "involved. Ask each specialist at most twice.",
             "Never ask a specialist about something outside its area. If the right specialist can't answer, "
@@ -139,13 +150,17 @@ async def front_office(db_file: Path | None = None, draft_file: Path = draft_des
     """Start the League Office servers the specialists need and yield the GM's team.
     Pass a save file to serve that game instead of the default league."""
     async with analytics.league_office_tools(db_file) as analytics_office, \
-            cap_contracts.league_office_tools(db_file) as cap_office:
-        yield build_gm_team(analytics_office, cap_office, draft_file, debug, db_file, remembered)
+            cap_contracts.league_office_tools(db_file) as cap_office, \
+            coaching.league_office_tools(db_file) as coaching_office, \
+            medical.league_office_tools(db_file) as medical_office:
+        yield build_gm_team(analytics_office, cap_office, coaching_office, medical_office, draft_file, debug,
+                            db_file, remembered)
 
 
 # ---- Reading a run ----------------------------------------------------------------
 
-GROUNDERS = {analytics.RosterReport: analytics.ground_report, cap_contracts.CapReport: cap_contracts.ground_report}
+GROUNDERS = {analytics.RosterReport: analytics.ground_report, cap_contracts.CapReport: cap_contracts.ground_report,
+            coaching.CoachingReport: coaching.ground_report, medical.MedicalReport: medical.ground_report}
 
 
 def tool_calls(run) -> list[dict]:

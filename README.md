@@ -64,7 +64,7 @@ answer by the rules alone. The other agents join the game as they are built.
    plain notes read from the league stand in. Under it, **the coach's game
    plan** for this week's opponent (5.1, below): what to lean on, what to watch
    for and who is out. **Ask the front office** puts any question to your GM, who asks Analytics,
-   Cap & Contracts or Scouting and answers you with a recommendation, the numbers
+   Cap & Contracts, Scouting, Coaching or Medical and answers you with a recommendation, the numbers
    behind it and what each specialist said (1.4, below). **Give an order**
    ("Upgrade safety. Stay under $5M a year."): your scouts find and grade the
    targets (4.1, below), and your GM proposes trades that follow it; **approve** or **veto** each one under **Proposed moves** (G4,
@@ -360,7 +360,8 @@ Owner -> GM -> Analytics        League Office: rosters, ratings, rankings
 ```
 
 (Since 4.1 the Draft desk reports through the scouting team, which takes its
-place here; see 4.1, below.)
+place here; see 4.1, below. Coaching and Medical joined the team directly on
+Nov 24, once 3.2 caught up with 1.4; see 3.2, below.)
 
 - **Specialists keep their own tools.** Analytics and Cap & Contracts each start
   their own League Office server with their own slice of its tools, pointed at
@@ -1103,11 +1104,15 @@ Two more specialists, following the same pattern as Cap & Contracts: `agents/coa
 (the depth chart and the game plan) and `agents/medical.py` (who's hurt and what it
 costs the roster). Built early, alongside 1.3/G2/G7, at the owner's request - see
 `ROADMAP.md`'s 3.2 entry for the full story. Built before the GM's team (1.4) and
-game-day calling (G8) landed, so neither is wired into either yet: the GM doesn't
-delegate to them. Both run standalone, like Analytics and Cap & Contracts before 1.4.
-Coaching's voice joined game day in 5.1 (below): a weekly game plan and a suggested
-call in Call It, written from plain Python's matchup numbers rather than this agent's
-tool loop.
+game-day calling (G8) landed, so at first neither was wired into either: the GM
+didn't delegate to them, and both ran standalone, like Analytics and Cap &
+Contracts before 1.4.
+
+Done Nov 24: both are now members of the GM's Team (see 1.4 below) - the owner
+can ask the GM about an injury or who starts, and it delegates to Medical or
+Coaching like any other specialist. Coaching's voice joined game day in 5.1
+(below): a weekly game plan and a suggested call in Call It, written from plain
+Python's matchup numbers rather than this agent's tool loop.
 
 The 3.1 simulator now rolls injuries: a small, independent chance (its own random
 stream, so the 3.1 tuning and G8's clock management are unaffected) that the player
@@ -1170,3 +1175,28 @@ pytest tests/test_draft.py           # engine checks, no API key needed
 - **CPU GMs**: the 5 teams you don't control are each drafted by the same kind of OpenRouter/DeepSeek agent as Analytics (`draft/agent.py`), given a shortlist of the best value/need players, cap-checking tools, and a randomly assigned front-office philosophy (best-player-available, need-first, trenches-first, or premium-positions-first) so the six teams draft differently. Pass `--no-llm` to skip the API and use the underlying heuristic directly instead.
 - **You draft too**: on your team's turn, `board`, `board <POS>`, `needs`, `best`, and `pick <id>` from the command line.
 - Results are written to `data/draft_results.json` (draft order, every team's final roster and payroll, and the full pick-by-pick log).
+
+## 4.3: the org chart
+
+A screen in the game (`agents/org_chart.py`, the Org chart tab) showing the
+front office's reporting line and a one-line summary of what each member did
+this week. Plain Python only - nothing here asks a model anything, so the
+screen costs nothing and needs no API key.
+
+```
+Owner -> General Manager -> Analytics, Cap & Contracts, Coaching, Medical
+                          -> Scouting -> Pro scout, offense / Pro scout, defense / Draft
+```
+
+- **Can't drift from the real team.** `hierarchy()` builds `gm.build_gm_team(None, None, None, None)` (no League Office tools connected, so this is cheap) and reads each member's own `name`/`role` straight off it, recursing one level into any member that is itself a team (Scouting, 4.1), rather than writing the org chart out separately in prose that could fall out of sync the next time a specialist is added, reworded or moved under another.
+- **Every line is already in the save.** Each specialist's "this week" line comes from data G3's briefing and G4's desk already show the owner: the GM's briefing headline, the owner's orders and decisions this week (`orders.py`), the weakest unit (`deadline.comparisons`, the same math as Analytics' `compare_to_league`), payroll and cap space, Scouting's reports filed this week (`scouting.reports`), the last draft's results, and new vs. ongoing injuries (`league_db.current_injuries`) for Medical and Coaching's depth-chart note.
+- **Draft isn't week-scoped.** The rookie draft happens once before the season (G7 hasn't wired it into the game loop yet), so its line reads "Last active at the rookie draft" rather than claiming something happened this week.
+
+```powershell
+pytest tests/test_org_chart.py tests/test_ui.py    # hierarchy, weekly activity, and the /api/hub/org_chart route
+```
+
+Done when: the hierarchy always matches the GM's actual Team members, and each
+specialist's line is read from the save rather than guessed - confirmed with a
+new injury, a decided move and an order all showing up correctly in the
+screen.
