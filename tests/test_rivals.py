@@ -318,3 +318,103 @@ def test_rivals_in_the_game(client, monkeypatch):
     assert advanced["week"] == 2 and isinstance(advanced["news"], list)
     page = client.get("/").text
     assert "Offers to us" in page and "data-accept-offer" in page and "/api/hub/offer/answer" in page
+
+
+# ---- 6.1: personalities, memory and haggling -------------------------------------------------
+
+def test_every_rival_has_a_character_in_numbers(scratch_db):
+    league = load_league()
+    rival_ids = {t["id"] for t in league["teams"]} - {"HAR"}
+    assert rival_ids <= set(rivals.PERSONALITIES)
+    for team_id in rival_ids:  # with no history, the price is the difficulty's margin plus the character's tilt
+        assert rivals.asking_margin(league, team_id, None) == round(
+            negotiation.margin() + rivals.PERSONALITIES[team_id]["tilt"], 2)
+    assert rivals.relationship("SUM") == {**rivals.relationship("SUM"), "goodwill": 0, "mood": "neutral",
+                                          "memories": []}
+
+
+def test_a_rival_remembers_and_its_price_moves(scratch_db):
+    league = load_league()
+    before = {t: rivals.asking_margin(league, t, None) for t in ("MES", "LAK")}
+    for team_id in ("MES", "LAK"):
+        rivals.remember(team_id, "trade", "Traded with them.", None, None)
+        rivals.remember(team_id, "trade", "Traded with them again.", None, None)
+    assert rivals.relationship("MES")["mood"] == "warm"
+    assert rivals.relationship("MES")["memories"][0]["text"] == "Traded with them again."  # newest first
+    # Two good trades make Mesa Verde cheaper; Lakeshore trades on today's numbers only.
+    assert rivals.asking_margin(league, "MES", None) == round(before["MES"] - 0.5 * 0.25 * 2, 2)
+    assert rivals.asking_margin(league, "LAK", None) == before["LAK"]
+    for _ in range(10):  # goodwill only counts so far
+        rivals.remember("IRN", "lowball", "They lowballed us.", None, None)
+    assert rivals.relationship("IRN")["goodwill"] == -rivals.GOODWILL_LIMIT
+
+
+def test_a_lowball_offer_and_a_turned_down_offer_are_remembered(scratch_db):
+    rivals.answer_by_rules(offer(FOR_THEIR_KICKER))
+    summit = rivals.relationship("SUM")
+    assert summit["mood"] == "cold" and summit["memories"][0]["kind"] == "lowball"
+    assert "Odom" not in summit["memories"][0]["text"] and "Dubois" in summit["memories"][0]["text"]
+    # A cold rival says so when it turns us down.
+    assert "haven't forgotten" in rivals.answer_by_rules(offer(FOR_THEIR_KICKER))["message"]
+
+    pid = desk.propose("LAK", ["LAK-47"], "HAR", ["HAR-47"])["proposal"]["id"]
+    rivals.reject_offer(pid)
+    assert rivals.relationship("LAK")["memories"][0]["kind"] == "turned_down"
+
+
+def test_a_trade_made_is_remembered_warmly(scratch_db):
+    rivals.answer_by_rules(offer(ODOM_AND_GAINES))
+    [memory] = rivals.relationship("SUM")["memories"]
+    assert memory["kind"] == "trade" and memory["text"].startswith("Traded with them: our ")
+    assert "Odom for their " in memory["text"] and memory["text"].endswith("Jalen Gaines.")
+    assert rivals.relationship("SUM")["goodwill"] == rivals.GOODWILL["trade"]
+
+
+def test_we_can_counter_back_until_their_patience_runs_out(scratch_db):
+    """Summit (patience 2) counters Dubois-for-Odom asking for Gaines too. We counter back
+    without Gaines: round 2, it counters again. Once more and it walks away."""
+    first = rivals.answer_by_rules(offer())
+    assert first["decision"] == "counter"
+    [asked] = [p["id"] for p in first["counter"]["receives"] if p["id"] != "HAR-46"]
+    [item] = rivals.offers_to_us()
+    assert item["rival"]["style"] == "careful and deep" and item["rounds_left"] == 1
+    assert "HAR-46" not in {p["id"] for p in item["our_players"]} and asked not in {p["id"] for p in item["our_players"]}
+
+    back = rivals.counter_back(first["counter"]["id"], take_out=asked)
+    assert (back["from_team_id"], back["counter_of"]) == ("HAR", first["counter"]["id"])
+    assert rivals.rounds(back["id"], None) == 2
+    second = rivals.answer_by_rules(back["id"])
+    assert second["decision"] == "counter"
+    assert rivals.offers_to_us()[0]["rounds_left"] == 0
+
+    last = rivals.answer_by_rules(rivals.counter_back(second["counter"]["id"], take_out=asked)["id"])
+    assert (last["decision"], last["message"]) == ("reject", rivals.WALK_AWAY)
+    assert rivals.relationship("SUM")["memories"][0]["kind"] == "walked_away"
+
+
+def test_counter_back_checks_what_it_is_given(scratch_db):
+    counter_id = rivals.answer_by_rules(offer())["counter"]["id"]
+    with pytest.raises(orders.OrderError, match="isn't one of the players"):
+        rivals.counter_back(counter_id, take_out="HAR-01")
+    with pytest.raises(orders.OrderError, match="isn't an open offer to us"):
+        rivals.counter_back(offer(FOR_THEIR_KICKER), take_out="HAR-46")
+
+
+def test_the_model_hears_the_history_and_the_round(scratch_db):
+    rivals.remember("SUM", "trade", "Traded with them: our A for their B.", None, None)
+    gm = RivalGM("reject", message="Not this time.")
+    asyncio.run(rivals.answer_offer(offer(), agent=gm))
+    assert "Your history with them (warm): week 1: Traded with them: our A for their B." in gm.prompts[0]
+
+
+def test_haggling_in_the_game(client, monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    client.post("/api/saves/new", json={"name": "haggle", "seed": "1"})
+    client.post("/api/hub/offer/answer", json={"proposal_id": offer()})
+    [counter] = client.get("/api/hub").json()["offers"]
+    asked = next(p["id"] for p in counter["receives"] if p["id"] != "HAR-46")
+    answer = client.post("/api/hub/offer/counter", json={"proposal_id": counter["id"], "take_out": asked}).json()
+    assert answer["team_id"] == "SUM" and answer["decision"] in ("accept", "counter", "reject")
+    bad = client.post("/api/hub/offer/counter", json={"proposal_id": counter["id"], "take_out": asked})
+    assert bad.status_code == 400
+    assert "data-counter-offer" in client.get("/").text

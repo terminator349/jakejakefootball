@@ -353,6 +353,16 @@ which specialists the question needs, writes each a specific task, and
 combines their answers. It has no data tools of its own, so every number it
 gives comes from a specialist.
 
+The GM reaches each specialist over A2A, the open Agent2Agent protocol
+(`agents/a2a.py`). For each question, `a2a.link()` serves the specialists
+on a local A2A server (Agno's A2A interface on FastAPI, on a free port). The
+GM reads each one's agent card for its name and role, then sends each task
+as an A2A message and gets the answer back as an A2A task. The same applies
+one level down, from Scouting's director to its scouts. A2A carries only
+text, so the server keeps each specialist's own run (its structured report,
+tool calls and cost) and puts it back into the GM's run by run id. That way
+the bench and the cost check see the same detail as before.
+
 ```
 Owner -> GM -> Analytics        League Office: rosters, ratings, rankings
             -> Cap & Contracts  League Office: payroll, cap fit, trade checks
@@ -822,8 +832,8 @@ order / deadline -> Scouting's report (graded targets, each with an offer) -> th
   `scouting` skill (`skills/scouting/`, with `grade.py`). A scout can grade
   below what the numbers allow, never above: an A or B needs an offer and a
   healthy player, and plain Python holds it to that.
-- **The director** is an Agno team in coordinate mode. It hands each
-  position to the scout who covers it and writes a short bottom line for the
+- **The director** is an Agno team in coordinate mode, reaching its scouts
+  over A2A (`agents/a2a.py`). It hands each position to the scout who covers it and writes a short bottom line for the
   GM. The report keeps only players plain Python found, with plain Python's
   numbers; if the scouts leave a position empty, or the run fails, the rules
   grade it instead.

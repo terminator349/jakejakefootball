@@ -11,16 +11,16 @@
   --score: "Oswald", "Arial Narrow", sans-serif;
   --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
   --ease: cubic-bezier(.2, .7, .2, 1);
-  color-scheme: light dark;  /* scrollbars and form controls follow the theme */
+  color-scheme: light;  /* scrollbars and form controls follow the theme */
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0e1318; --panel: #151b22; --ink: #e6ebef; --muted: #98a5b1; --line: #253039;
-    --primary: #e6ebef; --primary-ink: #0e1318;
-    --us: #e8792b; --us-ink: #f0965a; --ours: #261c15;
-    --good: #4ac26b; --good-bg: #13291b; --bad: #ff7b72; --bad-bg: #3a1714; --warn: #e3b341; --warn-bg: #33270b;
-    --turf: #2a5f2f; --endzone: #1d4722; --chalk: rgba(255,255,255,.6); --ball: #c9814a; --togo: #e3b341;
-  }
+/* 6.4: dark mode, the default; the header switch sets data-theme on <html> */
+:root[data-theme="dark"] {
+  --bg: #0e1318; --panel: #151b22; --ink: #e6ebef; --muted: #98a5b1; --line: #253039;
+  --primary: #e6ebef; --primary-ink: #0e1318;
+  --us: #e8792b; --us-ink: #f0965a; --ours: #261c15;
+  --good: #4ac26b; --good-bg: #13291b; --bad: #ff7b72; --bad-bg: #3a1714; --warn: #e3b341; --warn-bg: #33270b;
+  --turf: #2a5f2f; --endzone: #1d4722; --chalk: rgba(255,255,255,.6); --ball: #c9814a; --togo: #e3b341;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/20px var(--sans); }

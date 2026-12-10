@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Front Office</title>
 <link rel="stylesheet" href="/static/common.css">
+<script>/* 6.4: the theme before the first paint; dark unless the player chose light */
+try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "dark"; }
+catch (e) { document.documentElement.dataset.theme = "dark"; }</script>
 <style>
 .brand { font: 500 20px var(--score); text-transform: uppercase; margin: 0; }
 .teamline { color: var(--muted); font-size: 13px; }
@@ -118,6 +121,17 @@ dialog .close { position: sticky; top: 0; display: flex; justify-content: space-
 .callbtn .coach-tag { font-size: 11px; font-weight: 500; color: var(--us-ink); }
 .coach { margin: 8px 0 4px; padding: 8px 12px; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; font-size: 13px; }
 .coach b { font-weight: 600; }
+.mood { font-weight: 500; }
+.mood.warm { color: var(--good); } .mood.cold { color: var(--bad); }
+.haggle { padding-top: 8px; border-top: 1px solid var(--line); }
+.haggle select { max-width: 240px; }
+.trophies { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.trophy { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; color: var(--muted); }
+.trophy b { display: block; font-weight: 600; }
+.trophy .how { margin: 4px 0 8px; font-size: 13px; }
+.trophy .when { margin: 0; font-size: 12px; font-variant-numeric: tabular-nums; }
+.trophy.won { color: var(--ink); border-color: var(--us); box-shadow: inset 0 2px 0 var(--us); }
+.trophy.won .when { color: var(--us-ink); }
 .plan ul.keys { margin: 4px 0 8px; padding-left: 20px; }
 @media (max-width: 760px) { .versus .team b { font-size: 24px; } .title { margin: 16px auto; } }
 </style>
@@ -129,6 +143,7 @@ dialog .close { position: sticky; top: 0; display: flex; justify-content: space-
     <span class="teamline" id="teamline"></span>
     <span class="grow"></span>
     <div class="chips" id="chips"></div>
+    <button class="btn sm" data-theme-toggle title="Switch between light and dark">Light mode</button>
     <button class="btn sm" id="quit" title="Everything is saved as you play">Save &amp; quit</button>
   </div>
   <nav id="tabs">
@@ -137,7 +152,9 @@ dialog .close { position: sticky; top: 0; display: flex; justify-content: space-
     <button data-tab="standings">Standings</button>
     <button data-tab="schedule">Schedule</button>
     <button data-tab="cap">Cap</button>
+    <button data-tab="free-agents">Free agents</button>
     <button data-tab="org">Org chart</button>
+    <button data-tab="achievements">Achievements</button>
   </nav>
 </header>
 
@@ -172,7 +189,7 @@ dialog .close { position: sticky; top: 0; display: flex; justify-content: space-
       <h2>Load a game</h2>
       <div class="savelist" id="saves"></div>
     </div>
-    <p class="note" style="text-align:center"><a href="/bench">Test bench</a></p>
+    <p class="note" style="text-align:center"><a href="/bench">Test bench</a> · <button class="btn sm" data-theme-toggle title="Switch between light and dark">Light mode</button></p>
   </section>
 
   <section class="tab on" id="tab-week"></section>
@@ -186,7 +203,9 @@ dialog .close { position: sticky; top: 0; display: flex; justify-content: space-
   <section class="tab" id="tab-standings"><div class="card"><h2>Standings <span class="sub" id="standings-sub"></span></h2><div id="standings"></div></div></section>
   <section class="tab" id="tab-schedule"><div class="card"><h2>Our schedule <span class="sub">17 games · trade deadline after week 9</span></h2><div id="schedule"></div></div></section>
   <section class="tab" id="tab-cap"><div id="cap"></div></section>
+  <section class="tab" id="tab-free-agents"><div class="card"><h2>Free agents <span class="sub" id="fa-sub"></span></h2><div class="row" id="fa-pos"></div><div id="fa"></div></div></section>
   <section class="tab" id="tab-org"><div class="card"><h2>Front office <span class="sub">who reports to whom, and what each one did this week</span></h2><div id="org"></div></div></section>
+  <section class="tab" id="tab-achievements"><div class="card"><h2>Achievements <span class="sub" id="achievements-sub"></span></h2><div id="achievements"></div></div></section>
 </main>
 
 <dialog id="viewer"><div class="close"><b id="viewer-title"></b><button class="btn sm" id="viewer-close">Close</button></div>
@@ -211,6 +230,7 @@ async function refresh() {
     $("#title").hidden = true; $("#head").hidden = false;
     $$(".tab").forEach(t => t.style.removeProperty("display"));
     header();
+    for (const title of H.achievements?.new || []) toast(`Achievement earned: ${title}`);
     await renderTab(currentTab());
   } catch (e) { fail(e); }
 }
@@ -234,6 +254,7 @@ function header() {
   const t = H.team, played = t.wins + t.losses + t.ties > 0;
   $("#teamline").innerHTML = `<b>${esc(t.city)} ${esc(t.name)}</b> · ${t.record}${played ? ` · ${nth(t.rank)} of ${t.teams}` : ""} · save <b>${esc(H.save)}</b>${H.league === "real" ? " · real 2025 players" : ""}${H.difficulty && H.difficulty !== "normal" ? " · " + H.difficulty : ""}`;
   $("#chips").innerHTML = `
+    ${H.season_number > 1 ? `<span class="chip">Season <b>${H.season_number}</b></span>` : ""}
     <span class="chip">${H.season_over ? "<b>Season over</b>" : H.playoff_round ? `Playoffs: <b>${H.playoff_round.toLowerCase()}</b>` : `Week <b>${H.week}</b> of ${H.season_games}`}</span>
     <span class="chip">Cap space <b>$${t.cap_space.toFixed(1)}M</b></span>
     <span class="chip ${H.deadline_passed ? "no" : ""}">${H.deadline_passed ? "Trade deadline passed" : `Deadline: week <b>${H.trade_deadline_week}</b>`}</span>`;
@@ -245,7 +266,9 @@ async function renderTab(tab) {
   if (tab === "standings") return standingsView();
   if (tab === "schedule") return scheduleView();
   if (tab === "cap") return capView();
+  if (tab === "free-agents") return freeAgentsView();
   if (tab === "org") return orgChartView();
+  if (tab === "achievements") return achievementsView();
 }
 
 // ---- This week ---------------------------------------------------------------
@@ -472,8 +495,8 @@ const MEMORY_BADGE = { approved: "good", trade: "good", vetoed: "bad", void: "ba
 function memoryCard() {
   const m = H.memory || [];
   const weeks = [...new Set(m.map(e => e.week))].sort((a, b) => b - a);
-  const week = w => `<details class="notes-toggle" ${w === weeks[0] ? "open" : ""}><summary>Week ${w} <span class="note">${m.filter(e => e.week === w).length} things</span></summary>
-    <ul class="memory">${m.filter(e => e.week === w).map(e => `<li><span class="badge ${MEMORY_BADGE[e.kind] || "plain"}">${MEMORY_KINDS[e.kind]}</span> ${esc(e.text)}</li>`).join("")}</ul></details>`;
+  const week = w => `<details class="notes-toggle" ${w === weeks[0] ? "open" : ""}><summary>${w ? `Week ${w}` : "Past seasons"} <span class="note">${m.filter(e => e.week === w).length} things</span></summary>
+    <ul class="memory">${m.filter(e => e.week === w).map(e => `<li><span class="badge ${MEMORY_BADGE[e.kind] || "plain"}">${MEMORY_KINDS[e.kind]}</span> ${e.when ? `<span class="note">${esc(e.when)}:</span> ` : ""}${esc(e.text)}</li>`).join("")}</ul></details>`;
   return `<div class="card"><h2>Front office memory <span class="sub">kept in the save</span></h2>
     <p class="note">What your GM and its staff remember this season: your orders and decisions (with your notes), the trades, Scouting's reports, the briefings and the GM's answers. Your GM reads it before answering you or looking for trades, and won't propose a trade you vetoed.</p>
     ${m.length ? weeks.map(week).join("") : `<p class="empty">Nothing yet: give an order or ask the front office.</p>`}</div>`;
@@ -526,6 +549,7 @@ async function workDeadline() {
 }
 // 2.2: the rival GM our offer went to answers it.
 let answering = null;
+let offseasonPlan = null;     // 7.1: /api/hub/offseason while the owner makes the offseason calls
 const answerWaiting = () => `<span class="spin"></span> Waiting for ${esc(answering.team)}'s GM to answer… ${Math.round((Date.now() - answering.started) / 1000)}s`;
 const ANSWERED = { accept: "said yes: the trade is done", counter: "countered", reject: "said no" };
 async function rivalAnswer(proposalId, team) {
@@ -547,9 +571,38 @@ function offerHtml(o) {
     ${ev ? `<table class="move-sides">${sideRows("We send", ev.gives)}${sideRows("We get", ev.gets)}</table>${afterHtml(ev)}` : ""}
     ${o.problems.length ? `<p class="warn-text">No longer passes: ${esc(o.problems.join(" "))}</p>` : ""}
     ${o.advice ? `<p><b>Your GM:</b> ${esc(o.advice)}</p>` : ""}
+    ${rivalLine(o)}
     <div class="row"><button class="btn primary" data-accept-offer="${o.id}" ${o.legal_now ? "" : "disabled"}>Accept</button>
       <button class="btn" data-reject-offer="${o.id}">Reject</button>
-      ${noteInput("offer", o.id)}</div></div>`;
+      ${noteInput("offer", o.id)}</div>
+    ${haggleHtml(o)}</div>`;
+}
+// 6.1: the rival's character and what it remembers about us, and haggling.
+function rivalLine(o) {
+  const r = o.rival;
+  if (!r) return "";
+  const last = r.memories[0];
+  return `<p class="note">${esc(o.from_team_id)}'s front office: ${esc(r.style)} · relations <span class="mood ${r.mood}">${r.mood}</span>${last ? ` · remembers week ${last.week}: ${esc(last.text)}` : ""}</p>`;
+}
+function haggleHtml(o) {
+  if (!o.legal_now) return "";
+  if (!o.rounds_left) return `<p class="note">${esc(o.from_team_id)} won't haggle any more on this one: take it or leave it.</p>`;
+  const asked = o.receives.map(p => `<option value="${p.id}">${esc(p.name)} (${p.position})</option>`).join("");
+  const ours = `<option value="">nobody</option>` + o.our_players.map(p => `<option value="${p.id}">${esc(p.name)} (${p.position}, ${p.overall})</option>`).join("");
+  return `<div class="row haggle"><span class="note">Counter: instead of</span><select id="out-${o.id}" aria-label="Player to keep">${asked}</select>
+    <span class="note">offer</span><select id="in-${o.id}" aria-label="Player to offer instead">${ours}</select>
+    <button class="btn" data-counter-offer="${o.id}" data-team="${o.from_team_id}">Counter</button>
+    <span class="note">${o.rounds_left} more round${o.rounds_left === 1 ? "" : "s"} before they walk away</span></div>`;
+}
+async function haggle(id, team) {
+  const body = { proposal_id: id, take_out: $(`#out-${id}`).value, put_in: $(`#in-${id}`).value, note: noteFor("offer", id) };
+  answering = { team, started: Date.now() };
+  const tick = setInterval(() => { const el = $("#answer-status"); if (el) el.innerHTML = answerWaiting(); }, 500);
+  try {
+    const r = await call("/api/hub/offer/counter", body);
+    toast(`${r.team_id} ${ANSWERED[r.decision]}: “${r.message}”`, r.decision === "reject" ? "bad" : undefined);
+  } catch (e) { fail(e); }
+  finally { clearInterval(tick); answering = null; await refresh(); }
 }
 function offersCard() {
   const offers = H.offers || [];
@@ -573,7 +626,7 @@ async function weekView() {
   if (gameDay) return;                       // the game-day view is on screen
   if (liveFinal) return liveView(liveFinal);  // a called game that just ended
   if (H.live) return liveView(await call(`/api/live?id=${H.live.game_id}`));
-  if (H.season_over) return seasonOverView(el);
+  if (H.season_over) return offseasonPlan ? offseasonView(el) : seasonOverView(el);
   const season = await call("/api/season");
   if (H.playoff_round) return playoffView(el, season);
   if (H.week_played) return resultsView(el, season);
@@ -591,6 +644,7 @@ async function weekView() {
       </div>
       <p class="note"><b>Sim it</b> plays the week and goes to the results. <b>Watch it</b> plays the week, then lets you follow our game drive by drive before you see any other score. <b>Call it</b> puts you on the sideline: the game sims until a key moment (a 4th down, the red zone, the two-minute drill, overtime) and hands you the call, or you call every snap.</p>
     </div>
+    ${offseasonCard()}
     ${deadlineCard()}
     ${briefingCard()}
     ${gamePlanCard()}
@@ -681,6 +735,67 @@ async function playoffView(el, season) {
     <div class="card"><h2>Final regular-season standings</h2>${standingsTable(season.standings)}</div></div>`;
   if (tw && !H.week_played) writeGamePlan();
 }
+// 6.5: the summer between seasons, shown in week 1 of the next.
+function offseasonCard() {
+  const o = H.offseason;
+  if (!o) return "";
+  const list = (title, items) => items.length ? `<tr><th>${title}</th><td><ul class="news">${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul></td></tr>` : "";
+  return `<div class="card"><h2>The offseason <span class="sub">into season ${o.season}</span></h2>
+    <p>Last season: ${esc(o.last_season.record)}, and we ${esc(o.last_season.playoffs || "missed the playoffs")}. ${esc(o.league)}</p>
+    <table class="summary">${list("Now free agents", o.left)}${list("Re-signed", o.re_signed)}${list("Drafted", o.drafted)}${list("Improved", o.risers)}${list("Declined", o.fallers)}</table></div>`;
+}
+// 7.1: the owner's offseason calls: who to re-sign, and the draft board.
+function offseasonView(el) {
+  const o = offseasonPlan;
+  const signRows = o.expiring.map(p => `<tr><td><input type="checkbox" name="re-sign" value="${p.id}" ${p.gm ? "checked" : ""} aria-label="Re-sign ${esc(p.name)}"></td>
+    <td>${esc(p.name)}</td><td class="pos">${p.position}</td><td class="num">${p.age}</td>
+    <td class="num"><b>${p.overall}</b> <span class="note">${p.change > 0 ? "+" : ""}${p.change || ""}</span></td>
+    <td class="num">${money(p.salary)}</td><td class="num" style="white-space:nowrap">${money(p.ask)} × ${p.years}</td></tr>`).join("");
+  const positions = [...new Set(o.prospects.map(x => x.position))];
+  const draftRows = o.prospects.map(x => `<tr data-pos="${x.position}"><td><input type="checkbox" name="board" value="${x.id}" ${o.gm_board.includes(x.id) ? "checked" : ""} aria-label="Put ${esc(x.name)} on the board"></td>
+    <td>${esc(x.name)}</td><td class="pos">${x.position}</td><td class="num">${x.age}</td><td class="num"><b>${x.overall}</b></td>
+    <td>${o.gm_board.includes(x.id) ? `<span class="badge good">GM's pick</span>` : ""}</td></tr>`).join("");
+  el.innerHTML = `<div class="grid">
+    <div class="card"><h2>Re-sign <span class="sub">into season ${o.season}</span></h2>
+      <p class="note">These contracts are up. Ratings and ages are after the summer. Each player asks his market value; anyone you don't keep becomes a free agent any team may sign. Checked to start: your GM's advice (Back and Play next season again resets it).</p>
+      ${o.expiring.length ? `<div class="scroll" style="max-height:none"><table><tr><th></th><th>Player</th><th>Pos</th><th class="num">Age</th><th class="num">Ovr</th><th class="num">Was paid</th><th class="num">Asks × years</th></tr>${signRows}</table></div>` : `<p class="empty">No contracts are up.</p>`}
+      <p id="cap-check"></p></div>
+    <div class="card"><h2>Draft board <span class="sub">${o.prospects.length} prospects</span></h2>
+      <p class="note">Check the prospects you want. At each of our picks (${o.our_picks.length ? `${o.our_picks.join(", ")}, if you follow the GM's re-signings` : "none"}) we take the best one still on your board; once none is left, the GM picks by need. Worst record picks first: ${o.order.join(", ")}.</p>
+      <div class="row"><select id="board-pos" aria-label="Show one position"><option value="">All positions</option>${positions.map(p => `<option>${p}</option>`).join("")}</select>
+        <span class="note" id="board-count"></span></div>
+      <div class="scroll"><table id="board"><tr><th></th><th>Prospect</th><th>Pos</th><th class="num">Age</th><th class="num">Ovr</th><th></th></tr>${draftRows}</table></div></div>
+  </div>
+  <div class="row"><button class="btn primary" data-act="next-season">Start season ${o.season}</button>
+    <button class="btn" data-act="offseason-back">Back to the summary</button></div>`;
+  const update = () => {
+    const keep = o.expiring.filter(p => el.querySelector(`input[name=re-sign][value="${p.id}"]`).checked);
+    const payroll = o.payroll + keep.reduce((s, p) => s + p.ask, 0);
+    const open = Math.max(0, o.roster_target - o.roster - keep.length);
+    const need = payroll + o.rookie_reserve * open;
+    el.querySelector("#cap-check").innerHTML = `Payroll ${money(payroll)} with ${keep.length} re-signed, ${open} roster spot${open === 1 ? "" : "s"} for rookies (${money(o.rookie_reserve)} each kept free): ${money(need)} of the ${money(o.cap)} cap.
+      ${need > o.cap ? `<span class="warn-text">Over: let someone go.</span>` : ""}`;
+    el.querySelector("#board-count").textContent = `${el.querySelectorAll("input[name=board]:checked").length} on your board`;
+  };
+  el.querySelectorAll("input").forEach(i => i.onchange = update);
+  el.querySelector("#board-pos").onchange = e => el.querySelectorAll("#board tr[data-pos]").forEach(r => r.hidden = e.target.value && r.dataset.pos !== e.target.value);
+  update();
+}
+// 7.2: free agents: any of them signs at his asking price, inside the roster limit and the cap.
+let faPos = "";
+async function freeAgentsView() {
+  const v = await call("/api/hub/free-agents");
+  const shown = v.players.filter(a => !faPos || a.position === faPos);
+  $("#fa-sub").textContent = `${v.players.length} unsigned · our roster ${v.roster} of ${v.roster_max} · cap space ${money(v.cap - v.payroll)}`;
+  $("#fa-pos").innerHTML = ["", ...POSITIONS].map(p => `<button class="btn sm ${p === faPos ? "on" : ""}" data-fa-pos="${p}">${p || "All"}</button>`).join("");
+  $("#fa").innerHTML = !v.players.length ? `<p class="empty">No free agents right now: players whose contracts run out join the pool each offseason.</p>`
+    : `<div class="scroll" style="max-height:none"><table><tr><th>Player</th><th>Pos</th><th class="num">Age</th><th class="num">Ovr</th><th class="num">Asks × years</th><th>Last team</th><th></th><th></th></tr>
+    ${shown.map(a => `<tr><td>${esc(a.name)}</td><td class="pos">${a.position}</td><td class="num">${a.age}</td><td class="num"><b>${a.overall}</b></td>
+      <td class="num" style="white-space:nowrap">${money(a.ask)} × ${a.years}</td><td>${a.last_team_id || ""}</td>
+      <td>${a.would_start ? `<span class="badge good">would start</span>` : ""}</td>
+      <td><button class="btn sm" data-sign="${a.id}" ${v.open && !a.problems.length ? "" : "disabled"} title="${esc(a.problems.join(" ") || (v.open ? "Sign him" : "The season is over"))}">Sign</button></td></tr>`).join("")}</table></div>
+    ${v.players.some(a => a.problems.length) ? `<p class="note">A greyed-out Sign button means the roster is full or his salary would break the hard cap: hover it for which.</p>` : ""}`;
+}
 async function seasonOverView(el) {
   const season = await call("/api/season"), s = H.summary, champs = s.playoffs === "won the championship";
   const c = s.cap, m = s.gm_moves, o = s.offers_to_us;
@@ -696,7 +811,9 @@ async function seasonOverView(el) {
           Rivals' offers to us: ${o.accepted} accepted, ${o.rejected} turned down, ${o.expired} expired.</td></tr>
         <tr><th>Final cap</th><td>Payroll ${money(c.payroll)}, cap space ${money(c.cap_space)} under the ${money(c.hard_cap)} hard cap, ${c.roster} players.${c.under_the_cap ? " Never over the hard cap: the league rules refuse any move that breaks it." : ""}</td></tr>
       </table>
-      <div class="row"><button class="btn" id="to-title">Back to the title screen</button></div></div>
+      <div class="row"><button class="btn primary" data-act="offseason">Play next season</button>
+        <button class="btn" id="to-title">Back to the title screen</button></div>
+      <p class="note">Playing on: everyone ages a year, contracts run down and expire, a rookie draft refills the rosters, and the front office and the rivals remember this season.</p></div>
     <div class="card"><h2>Season leaders <span class="sub">regular season and playoffs</span></h2>
       ${s.leaders.length ? `<table>${s.leaders.map(l => `<tr><th>${l.stat}</th><td>${esc(l.name)} <span class="note">${l.position}</span></td><td class="num">${l.total.toLocaleString()}</td></tr>`).join("")}</table>` : `<p class="empty">No stats recorded.</p>`}</div>
     ${bracketCard(H.playoffs)}
@@ -877,6 +994,14 @@ async function capView() {
 }
 
 // ---- Org chart (4.3): the agent hierarchy and what each one did this week -------------
+// 6.3: what the owner has earned this season, and what's still to earn.
+function achievementsView() {
+  const a = H.achievements;
+  $("#achievements-sub").textContent = `${a.earned} of ${a.total} earned`;
+  $("#achievements").innerHTML = `<div class="trophies">${a.all.map(x => `<div class="trophy ${x.week ? "won" : ""}">
+      <b>${esc(x.title)}</b><p class="how">${esc(x.how)}</p>
+      <p class="when">${x.week ? `Week ${x.week} · ${esc(x.detail)}` : "Not yet"}</p></div>`).join("")}</div>`;
+}
 async function orgChartView() {
   const chart = await call("/api/hub/org_chart");
   const owner = chart.hierarchy.find(n => n.reports_to === null);
@@ -936,7 +1061,7 @@ $("#new-game").onsubmit = async e => {
   } catch (err) { fail(err); }
 };
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-act],[data-load],[data-box],[data-replay],[data-pos],[data-call],[data-ask-example],[data-order-example],[data-cancel-order],[data-approve],[data-veto],[data-answer-offer],[data-accept-offer],[data-reject-offer]");
+  const t = e.target.closest("[data-act],[data-load],[data-box],[data-replay],[data-pos],[data-call],[data-ask-example],[data-order-example],[data-cancel-order],[data-approve],[data-veto],[data-answer-offer],[data-accept-offer],[data-reject-offer],[data-counter-offer],[data-sign],[data-fa-pos]");
   if (!t || t.disabled) return;
   try {
     if (t.dataset.load) { await call("/api/saves/load", { name: t.dataset.load }); await refresh(); }
@@ -963,6 +1088,7 @@ document.addEventListener("click", async e => {
       r.accepted ? toast("Done: the trade is made.") : toast(`Not made: ${r.proposal.response}`, "bad");
       await refresh();
     }
+    else if (t.dataset.counterOffer) { t.disabled = true; await haggle(+t.dataset.counterOffer, t.dataset.team); }
     else if (t.dataset.rejectOffer) { await call("/api/hub/offer/reject", { proposal_id: +t.dataset.rejectOffer, note: noteFor("offer", t.dataset.rejectOffer) }); toast("Turned down."); await refresh(); }
     else if (t.dataset.veto) {
       const note = noteFor("move", t.dataset.veto);
@@ -977,6 +1103,25 @@ document.addEventListener("click", async e => {
     else if (t.dataset.act === "call") { t.disabled = true; await liveAction("/api/live/start", { level: $("#call-level").value }); }
     else if (t.dataset.act === "live-sim") await liveAction("/api/live/sim", { game_id: live.game_id });
     else if (t.dataset.act === "results") { gameDay?.view?.stop(); gameDay = null; live = liveFinal = null; await refresh(); }
+    else if (t.dataset.sign) {
+      t.disabled = true;
+      const a = await call("/api/hub/free-agents/sign", { player_id: t.dataset.sign });
+      toast(`Signed ${a.name} (${a.position}, ${a.overall}) for ${money(a.ask)} a season.`);
+      await refresh();
+    }
+    else if (t.dataset.faPos !== undefined) { faPos = t.dataset.faPos; await freeAgentsView(); }
+    else if (t.dataset.act === "offseason") { t.disabled = true; offseasonPlan = await call("/api/hub/offseason"); await weekView(); }
+    else if (t.dataset.act === "offseason-back") { offseasonPlan = null; await weekView(); }
+    else if (t.dataset.act === "next-season") {
+      t.disabled = true;
+      const checked = name => [...document.querySelectorAll(`input[name=${name}]:checked`)].map(i => i.value);
+      try {
+        const r = await call("/api/hub/next-season", { re_sign: checked("re-sign"), board: checked("board") });
+        offseasonPlan = null;
+        toast(`On to season ${r.season}. ${r.league}`);
+        await refresh();
+      } finally { t.disabled = false; }
+    }
     else if (t.dataset.act === "advance") {
       t.disabled = true;
       const r = await call("/api/hub/advance", {});

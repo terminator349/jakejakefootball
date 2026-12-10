@@ -20,7 +20,7 @@ from starlette.testclient import TestClient
 from agents import costs, league_db, rules, saves
 from agents.playthrough import Playthrough, PlaythroughError
 
-SEED = 11
+SEED = 12  # 7.2 changed seed 11: its deadline offers one move, and the script needs two to veto one
 
 
 @pytest.fixture

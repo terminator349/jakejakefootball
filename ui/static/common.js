@@ -22,6 +22,18 @@ function toast(msg, kind = "good") {
 }
 const fail = e => toast(e?.error || e?.message || String(e), "bad");
 
+// 6.4: light or dark, remembered in the browser (dark unless the player picks light).
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem("theme", theme); } catch (e) { /* private window: this page only */ }
+  $$("[data-theme-toggle]").forEach(b => b.textContent = theme === "dark" ? "Light mode" : "Dark mode");
+}
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-theme-toggle]"))
+    setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+});
+setTheme(document.documentElement.dataset.theme || "dark");
+
 // ---- Football formatting ------------------------------------------------
 const clockText = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const QUARTERS = { 1: "1st quarter", 2: "2nd quarter", 3: "3rd quarter", 4: "4th quarter", 5: "Overtime" };

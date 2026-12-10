@@ -1,8 +1,8 @@
 """The General Manager: the first agent-to-agent link (task 1.4).
 
-The GM leads the front office's specialists as an Agno Team in coordinate mode:
-it reads the owner's question, decides which specialists to ask, writes each one
-a specific task, and combines their answers into one reply for the owner. It has
+The GM leads the front office's specialists as an Agno Team in coordinate mode,
+each specialist reached over A2A (agents/a2a.py): it reads the owner's question,
+decides which specialists to ask, writes each one a specific task, and combines their answers into one reply for the owner. It has
 no data tools of its own, so every number it gives comes from a specialist.
 
     Owner -> GM -> Analytics        (League Office: rosters, ratings, rankings)
@@ -30,7 +30,7 @@ from agno.agent import Agent
 from agno.team import Team, TeamMode
 from pydantic import BaseModel, Field
 
-from agents import analytics, cap_contracts, coaching, draft_desk, medical, memory, scouting, skills
+from agents import a2a, analytics, cap_contracts, coaching, draft_desk, medical, memory, scouting, skills
 from agents.analytics import specialist_model
 from agents.tools import list_teams
 
@@ -255,7 +255,7 @@ async def ask(question: str, db_file: Path | None = None, debug: bool = False) -
     started = time.perf_counter()
     usage = []
     remembered = memory.text(memory.recall(db_file), _week(db_file))
-    async with front_office(db_file, debug=debug, remembered=remembered) as gm:
+    async with front_office(db_file, debug=debug, remembered=remembered) as gm, a2a.link(gm):
         response = await gm.arun(question)
     if not isinstance(response.content, GMReport) and (text := gm_text(response)):
         response.content = await reparse(text, usage) or response.content

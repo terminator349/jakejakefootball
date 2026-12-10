@@ -50,7 +50,9 @@ DB_FILE = DEFAULT_DB_FILE  # the database the tools use; a loaded game points th
 # 9: task 4.1 adds the scouting team's reports.
 # 10: task 4.2 keeps the GM's answers to the owner's questions, for its memory.
 # 11: task 5.1 keeps Coaching's game plan for each of our games.
-SCHEMA_VERSION = 11
+# 12: task 6.1 keeps the rivals' memory of us, and 6.3 the owner's achievements.
+# 13: task 6.5 keeps each finished season, for playing on.
+SCHEMA_VERSION = 13
 
 # The season seed for data/league.db. A new game picks its own (agents/saves.py).
 DEFAULT_SEASON_SEED = 2026
@@ -300,6 +302,41 @@ CREATE TABLE IF NOT EXISTS game_plans (
 );
 """
 
+RIVAL_SCHEMA = """
+-- What each rival front office remembers about dealing with us (task 6.1, agents/rivals.py):
+-- a trade done, a lowball offer, an offer we turned down, talks it walked away from.
+-- The sum of `goodwill` is the relationship, and it moves the rival's asking price.
+CREATE TABLE IF NOT EXISTS rival_memory (
+    id          INTEGER PRIMARY KEY,
+    week        INTEGER NOT NULL,
+    team_id     TEXT NOT NULL REFERENCES teams(id),
+    kind        TEXT NOT NULL,                          -- trade, lowball, turned_down, walked_away
+    goodwill    REAL NOT NULL,                          -- + warmer, - colder
+    text        TEXT NOT NULL,                          -- what the rival remembers, in its words
+    proposal_id INTEGER
+);
+
+-- Achievements the owner has earned this season (task 6.3, agents/achievements.py).
+CREATE TABLE IF NOT EXISTS achievements (
+    id      TEXT PRIMARY KEY,
+    week    INTEGER NOT NULL,                           -- the week it was earned
+    detail  TEXT NOT NULL DEFAULT ''                    -- how, in a few words
+);
+"""
+
+SEASONS_SCHEMA = """
+-- Each finished season (task 6.5, agents/offseason.py). Its games are cleared for the next
+-- one, so this keeps how it went, what the front office still remembers of it, and the
+-- offseason after it. The season being played is number COUNT(*) + 1.
+CREATE TABLE IF NOT EXISTS seasons (
+    season    INTEGER PRIMARY KEY,
+    seed      INTEGER NOT NULL,                         -- its season seed
+    summary   TEXT NOT NULL,                            -- JSON: the season summary (G6)
+    memory    TEXT NOT NULL,                            -- JSON: the owner's decisions and the trades made (4.2)
+    offseason TEXT NOT NULL                             -- JSON: who left, who re-signed, who was drafted
+);
+"""
+
 INJURY_SCHEMA = """
 -- Injuries and the depth chart (task 3.2).
 CREATE TABLE IF NOT EXISTS injuries (
@@ -329,7 +366,8 @@ CREATE TABLE IF NOT EXISTS depth_chart (
 # the Trade Desk's table too, and the step from 6 adds injuries whichever way it came.
 MIGRATIONS = {1: GAME_LOG_SCHEMA, 2: LIVE_SCHEMA, 3: BRIEFING_SCHEMA, 4: TRADE_DESK_SCHEMA,
               5: TRADE_DESK_SCHEMA + ORDERS_SCHEMA, 6: INJURY_SCHEMA, 7: PLAYOFF_SCHEMA, 8: SCOUTING_SCHEMA,
-              9: MEMORY_SCHEMA, 10: GAME_PLAN_SCHEMA}
+              9: MEMORY_SCHEMA, 10: GAME_PLAN_SCHEMA, 11: RIVAL_SCHEMA,
+              12: SEASONS_SCHEMA}
 
 # The MCP server runs tool calls in parallel threads; only one may build a missing database.
 _build_lock = threading.Lock()
@@ -364,7 +402,7 @@ def build(db_file: Path | None = None, seed_file: Path | None = None, season_see
     with sqlite3.connect(tmp_file) as db:
         db.executescript(SCHEMA + STANDINGS_VIEW + GAME_LOG_SCHEMA + LIVE_SCHEMA + BRIEFING_SCHEMA + TRADE_DESK_SCHEMA + ORDERS_SCHEMA
                          + INJURY_SCHEMA + SCOUTING_SCHEMA + MEMORY_SCHEMA
-                         + GAME_PLAN_SCHEMA)
+                         + GAME_PLAN_SCHEMA + RIVAL_SCHEMA + SEASONS_SCHEMA)
         db.executemany("INSERT INTO settings VALUES (?, ?)",
                        [("sport", json.dumps(seed["sport"])), ("our_team", json.dumps(seed["our_team"])),
                         ("league", json.dumps(seed.get("league", "generated"))),

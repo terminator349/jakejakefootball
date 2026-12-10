@@ -35,7 +35,7 @@ from agno.agent import Agent
 from agno.team import Team, TeamMode
 from pydantic import BaseModel, Field
 
-from agents import draft_desk, memory, negotiation, skills
+from agents import a2a, draft_desk, memory, negotiation, skills
 from agents import trade_desk as desk
 from agents.analytics import specialist_model
 from agents.league_db import connect, current_injuries, load_league
@@ -498,10 +498,10 @@ async def scout_for_order(order: dict, standing: list[dict], db_file: Path | Non
 
     report = rules_report(found)
     if use_model and any(f["players"] for f in found.values()):
-        team = team or build_scouting_team(**limits, db_file=db_file)
         try:
-            response = await team.arun(scouting_prompt(positions, limits["max_salary"], limits["max_added_payroll"],
-                                                       terms["summary"]))
+            async with a2a.link(team or build_scouting_team(**limits, db_file=db_file)) as linked:
+                response = await linked.arun(scouting_prompt(positions, limits["max_salary"],
+                                                             limits["max_added_payroll"], terms["summary"]))
         except Exception as e:  # a failed run still leaves the GM the rules' report
             report["summary"] += f" (The scouts couldn't report: {e}.)"
         else:
@@ -526,7 +526,8 @@ async def ask(question: str, db_file: Path | None = None, team=None) -> dict:
     if not question:
         raise ValueError("Type a question for the scouting team.")
     started = time.perf_counter()
-    response = await (team or build_scouting_team(db_file=db_file)).arun(question)
+    async with a2a.link(team or build_scouting_team(db_file=db_file)) as linked:
+        response = await linked.arun(question)
     league = load_league(db_file)
     by_id = {p["id"]: p for p in league["players"]}
     picks = scout_picks(response)

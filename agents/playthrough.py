@@ -25,7 +25,7 @@ team under the hard cap with a legal roster, the same players as at the start
 
 from dataclasses import dataclass, field
 
-from agents import league_db
+from agents import free_agency, league_db
 
 QUESTION = "Where is our roster weakest, and can we afford a player who fixes it?"
 ORDER = "Upgrade safety. Stay under $5M a year."
@@ -103,7 +103,7 @@ class Playthrough:
     def check_the_league(self, players_at_start: set[str]) -> None:
         league = league_db.load_league()
         limits = league["rules"]
-        if {p["id"] for p in league["players"]} != players_at_start:
+        if {p["id"] for p in league["players"]} - free_agency.signed_ids() != players_at_start:  # 7.2
             raise PlaythroughError("a player was invented or lost")
         for team in self.get("/api/teams")["teams"]:
             if team["payroll"] > limits["salary_cap"]:
