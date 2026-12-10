@@ -546,10 +546,16 @@ the league. Any team can sign one at his asking price, inside the roster limits
 and the hard cap: a second way to fix a position besides a trade. Rivals sign
 by need between weeks; unsigned players are gone at the next offseason.
 
-### 7.3 Franchise history
+### 7.3 Franchise history - Done (Dec 10)
 A tab listing every finished season from the save (`seasons`): record, finish,
 playoffs, trades, season leaders and goals met, with best season, titles and
 all-time records across them.
+
+Done Dec 10: the History tab (`agents/history.py`, `history` on the hub) reads
+each kept season summary: record, finish, points, playoffs, trades and leaders,
+then the all-time record, best season (a title first, then wins, then point
+difference), titles, playoff trips, and each leader stat's best single season.
+Goals met waits for 7.5, which can add them to the summary it keeps.
 
 ### 7.4 Rival relations
 A card with each rival front office: its style, its mood toward us and what it

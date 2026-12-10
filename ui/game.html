@@ -155,6 +155,7 @@ dialog .close { position: sticky; top: 0; display: flex; justify-content: space-
     <button data-tab="free-agents">Free agents</button>
     <button data-tab="org">Org chart</button>
     <button data-tab="achievements">Achievements</button>
+    <button data-tab="history">History</button>
   </nav>
 </header>
 
@@ -206,6 +207,7 @@ dialog .close { position: sticky; top: 0; display: flex; justify-content: space-
   <section class="tab" id="tab-free-agents"><div class="card"><h2>Free agents <span class="sub" id="fa-sub"></span></h2><div class="row" id="fa-pos"></div><div id="fa"></div></div></section>
   <section class="tab" id="tab-org"><div class="card"><h2>Front office <span class="sub">who reports to whom, and what each one did this week</span></h2><div id="org"></div></div></section>
   <section class="tab" id="tab-achievements"><div class="card"><h2>Achievements <span class="sub" id="achievements-sub"></span></h2><div id="achievements"></div></div></section>
+  <section class="tab" id="tab-history"></section>
 </main>
 
 <dialog id="viewer"><div class="close"><b id="viewer-title"></b><button class="btn sm" id="viewer-close">Close</button></div>
@@ -269,6 +271,7 @@ async function renderTab(tab) {
   if (tab === "free-agents") return freeAgentsView();
   if (tab === "org") return orgChartView();
   if (tab === "achievements") return achievementsView();
+  if (tab === "history") return historyView();
 }
 
 // ---- This week ---------------------------------------------------------------
@@ -1001,6 +1004,35 @@ function achievementsView() {
   $("#achievements").innerHTML = `<div class="trophies">${a.all.map(x => `<div class="trophy ${x.week ? "won" : ""}">
       <b>${esc(x.title)}</b><p class="how">${esc(x.how)}</p>
       <p class="when">${x.week ? `Week ${x.week} · ${esc(x.detail)}` : "Not yet"}</p></div>`).join("")}</div>`;
+}
+// 7.3: every finished season, the best one, the titles and the all-time records.
+function historyView() {
+  const h = H.history, a = h.all_time;
+  if (!h.seasons.length) {
+    $("#tab-history").innerHTML = `<div class="card"><h2>Franchise history</h2><p class="empty">No finished seasons yet. A season goes in the history when you play on to the next one.</p></div>`;
+    return;
+  }
+  const list = xs => xs.length ? `<ul class="news">${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "None.";
+  $("#tab-history").innerHTML = `<div class="grid">
+    <div class="card"><h2>Franchise history <span class="sub">${h.seasons.length} season${h.seasons.length === 1 ? "" : "s"}</span></h2>
+      <div class="big">${a.record}</div>
+      <table class="summary">
+        <tr><th>Best season</th><td>Season ${h.best}: ${esc(h.seasons.find(s => s.season === h.best).record)}</td></tr>
+        <tr><th>Titles</th><td>${h.titles.length ? h.titles.map(n => `Season ${n}`).join(", ") : "None yet."}</td></tr>
+        <tr><th>Playoffs</th><td>${a.playoffs} of ${h.seasons.length} seasons</td></tr>
+        <tr><th>Trades</th><td>${a.trades}</td></tr>
+        <tr><th>Most points</th><td>Season ${a.most_points}</td></tr>
+        <tr><th>Fewest allowed</th><td>Season ${a.fewest_allowed}</td></tr>
+      </table></div>
+    <div class="card"><h2>All-time records <span class="sub">best single season</span></h2>
+      ${a.leaders.length ? `<table>${a.leaders.map(l => `<tr><th>${l.stat}</th><td>${esc(l.name)} <span class="note">${l.position} · season ${l.season}</span></td><td class="num">${l.total.toLocaleString()}</td></tr>`).join("")}</table>` : `<p class="empty">No stats recorded.</p>`}</div>
+    <div class="card"><h2>Season by season</h2>
+      <table><tr><th>Season</th><th>Record</th><th>Finish</th><th class="num">PF</th><th class="num">PA</th><th>Playoffs</th></tr>
+      ${h.seasons.map(s => `<tr><td>${s.season}${s.season === h.best ? ' <span class="chip">best</span>' : ""}</td><td>${s.record}</td><td>${esc(s.standing)}</td><td class="num">${s.points_for}</td><td class="num">${s.points_against}</td><td>${esc(s.playoffs)}</td></tr>`).join("")}</table>
+      ${h.seasons.slice().reverse().map(s => `<details class="notes-toggle"><summary>Season ${s.season}: trades and leaders</summary>
+        <table class="summary"><tr><th>Trades</th><td>${list(s.trades)}</td></tr>
+        <tr><th>Leaders</th><td>${list(s.leaders.map(l => `${l.stat}: ${l.name} (${l.position}), ${l.total.toLocaleString()}`))}</td></tr></table></details>`).join("")}</div>
+  </div>`;
 }
 async function orgChartView() {
   const chart = await call("/api/hub/org_chart");

@@ -29,8 +29,8 @@ from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from agents import (achievements, briefing, deadline, free_agency, game_loop, gameday, league_db, live, memory,
-                    offseason, orders, org_chart, playoffs, rivals, rules, saves, season, tools)
+from agents import (achievements, briefing, deadline, free_agency, game_loop, gameday, history, league_db, live,
+                    memory, offseason, orders, org_chart, playoffs, rivals, rules, saves, season, tools)
 
 PROJECT_ROOT = Path(__file__).parent.parent
 UI_DIR = Path(__file__).parent
@@ -290,6 +290,7 @@ async def hub(request, body):
             "achievements": achievements.check(),  # 6.3: kept as they're earned; "new" ones are announced
             "summary": playoffs.summary() if week["season_over"] else None,  # G6: how the season went
             "season_number": offseason.season_number(),  # 6.5: playing on, season after season
+            "history": history.history(),  # 7.3: every finished season, and records across them
             "offseason": offseason.last_offseason() if week["week"] == 1 else None}  # 6.5: the summer just gone
 
 
