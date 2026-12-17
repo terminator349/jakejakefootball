@@ -52,7 +52,8 @@ DB_FILE = DEFAULT_DB_FILE  # the database the tools use; a loaded game points th
 # 11: task 5.1 keeps Coaching's game plan for each of our games.
 # 12: task 6.1 keeps the rivals' memory of us, and 6.3 the owner's achievements.
 # 13: task 6.5 keeps each finished season, for playing on.
-SCHEMA_VERSION = 13
+# 14: task 7.2 adds the free agents.
+SCHEMA_VERSION = 14
 
 # The season seed for data/league.db. A new game picks its own (agents/saves.py).
 DEFAULT_SEASON_SEED = 2026
@@ -337,6 +338,24 @@ CREATE TABLE IF NOT EXISTS seasons (
 );
 """
 
+FREE_AGENT_SCHEMA = """
+-- Players no team has under contract (task 7.2, agents/free_agency.py). A signed one keeps
+-- his row, with who signed him and when, for the news.
+CREATE TABLE IF NOT EXISTS free_agents (
+    id           TEXT PRIMARY KEY,
+    name         TEXT NOT NULL,
+    position     TEXT NOT NULL REFERENCES positions(position),
+    age          INTEGER NOT NULL,
+    overall      INTEGER NOT NULL,
+    ratings      TEXT NOT NULL,                         -- JSON
+    ask          REAL NOT NULL,                         -- salary he signs for, $M a year
+    years        INTEGER NOT NULL,
+    last_team_id TEXT REFERENCES teams(id),
+    signed_by    TEXT REFERENCES teams(id),
+    signed_week  INTEGER
+);
+"""
+
 INJURY_SCHEMA = """
 -- Injuries and the depth chart (task 3.2).
 CREATE TABLE IF NOT EXISTS injuries (
@@ -367,7 +386,7 @@ CREATE TABLE IF NOT EXISTS depth_chart (
 MIGRATIONS = {1: GAME_LOG_SCHEMA, 2: LIVE_SCHEMA, 3: BRIEFING_SCHEMA, 4: TRADE_DESK_SCHEMA,
               5: TRADE_DESK_SCHEMA + ORDERS_SCHEMA, 6: INJURY_SCHEMA, 7: PLAYOFF_SCHEMA, 8: SCOUTING_SCHEMA,
               9: MEMORY_SCHEMA, 10: GAME_PLAN_SCHEMA, 11: RIVAL_SCHEMA,
-              12: SEASONS_SCHEMA}
+              12: SEASONS_SCHEMA, 13: FREE_AGENT_SCHEMA}
 
 # The MCP server runs tool calls in parallel threads; only one may build a missing database.
 _build_lock = threading.Lock()
@@ -383,6 +402,7 @@ def build(db_file: Path | None = None, seed_file: Path | None = None, season_see
     any database already there. `league` picks the seed from LEAGUES (default: the
     generated league); `difficulty` is easy, normal or hard (task 4.5)."""
     from agents import difficulty as levels
+    from agents import free_agency  # free_agency imports this module
     from agents.season import make_schedule  # season imports this module
 
 
@@ -402,7 +422,7 @@ def build(db_file: Path | None = None, seed_file: Path | None = None, season_see
     with sqlite3.connect(tmp_file) as db:
         db.executescript(SCHEMA + STANDINGS_VIEW + GAME_LOG_SCHEMA + LIVE_SCHEMA + BRIEFING_SCHEMA + TRADE_DESK_SCHEMA + ORDERS_SCHEMA
                          + INJURY_SCHEMA + SCOUTING_SCHEMA + MEMORY_SCHEMA
-                         + GAME_PLAN_SCHEMA + RIVAL_SCHEMA + SEASONS_SCHEMA)
+                         + GAME_PLAN_SCHEMA + RIVAL_SCHEMA + SEASONS_SCHEMA + FREE_AGENT_SCHEMA)
         db.executemany("INSERT INTO settings VALUES (?, ?)",
                        [("sport", json.dumps(seed["sport"])), ("our_team", json.dumps(seed["our_team"])),
                         ("league", json.dumps(seed.get("league", "generated"))),
@@ -423,6 +443,7 @@ def build(db_file: Path | None = None, seed_file: Path | None = None, season_see
                    (season_seed, datetime.now(timezone.utc).isoformat(timespec="seconds")))
         schedule = make_schedule([t["id"] for t in seed["teams"]], seed["rules"]["season_games"], season_seed)
         db.executemany("INSERT INTO games (week, home_team_id, away_team_id) VALUES (?, ?, ?)", schedule)
+        free_agency.add(db, free_agency.starting_pool(seed["players"], season_seed))
         db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
     db.close()
     os.replace(tmp_file, db_file)

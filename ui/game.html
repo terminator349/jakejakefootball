@@ -375,7 +375,7 @@ function askAnswer(r) {
   return `<div class="gm-answer">${head}<p class="lead">${esc(rep.answer)}</p>${rec}
     ${rep.evidence.length ? `<ul>${rep.evidence.map(e => `<li>${esc(e)}</li>`).join("")}</ul>` : ""}
     <p class="note">Our payroll ${money(rep.payroll)}, cap space ${money(rep.cap_space)} (from the league).</p>
-    <h3>How the front office got there <span class="sub">${r.seconds}s${r.cost != null ? ` · $${Number(r.cost).toFixed(4)}` : ""}</span></h3>
+    <h3>How the front office got there <span class="sub">${r.seconds}s${r.cost != null ? ` · $${Number(r.cost).toFixed(4)}` : ""}${r.a2a ? ` · A2A ${esc(r.a2a)}` : ""}</span></h3>
     ${frontOfficeHtml(r)}</div>`;
 }
 async function askGM() {

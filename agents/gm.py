@@ -260,6 +260,7 @@ async def ask(question: str, db_file: Path | None = None, debug: bool = False) -
     if not isinstance(response.content, GMReport) and (text := gm_text(response)):
         response.content = await reparse(text, usage) or response.content
     out = summarize(response, time.perf_counter() - started, usage)
+    out["a2a"] = a2a.last_url
     keep(question, out, db_file)
     return out
 

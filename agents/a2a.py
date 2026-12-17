@@ -30,6 +30,9 @@ from fastapi import FastAPI
 
 TIMEOUT = 600.0  # seconds; a specialist reading the league can take a few minutes
 
+# shortcut: one address for the whole process; two questions at once would see the later one's.
+last_url = None  # the most recent A2A server's address, shown in the game
+
 
 # Agno's A2A remotes fetch their agent card with a blocking HTTP call each time the leader
 # reads a member's name, which would stall the server running in this same event loop.
@@ -79,6 +82,7 @@ async def link(team):
     if not isinstance(team, Team):  # a stand-in from a test: nothing to serve
         yield team
         return
+    global last_url
     runs = {}
 
     def keep(run_output):
@@ -108,7 +112,8 @@ async def link(team):
                 serving.result()  # raises why the server couldn't start
                 raise RuntimeError("The A2A server stopped before it started.")
             await asyncio.sleep(0.01)
-        url = "http://127.0.0.1:%d" % server.servers[0].sockets[0].getsockname()[1]
+        url = last_url = "http://127.0.0.1:%d" % server.servers[0].sockets[0].getsockname()[1]
+        print(f"A2A server for {team.name or 'team'}: {url}", flush=True)
         for t in teams:
             t.members = [await _remote(url, m) for m in t.members]
         yield team
