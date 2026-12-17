@@ -29,7 +29,7 @@ import json
 import random
 from pathlib import Path
 
-from agents import free_agency, memory, playoffs, season
+from agents import free_agency, goals, memory, playoffs, season
 from agents.league_db import connect, load_league
 from agents.trade_desk import _valuation
 from data.generate_league import POSITION_RATINGS, ROSTER_COUNTS, clamp, unique_name
@@ -273,6 +273,7 @@ def next_season(db_file: Path | None = None, re_sign: list[str] | None = None,
             for table in SEASON_TABLES:
                 db.execute(f"DELETE FROM {table}")
             db.execute("DELETE FROM free_agents")  # last summer's unsigned are gone
+            goals.clear(db)  # 7.5: the summary above keeps how they went
             free_agency.add(db, free)
             for table, column in (("depth_chart", "player_id"), ("ratings", "player_id"),
                                   ("contracts", "player_id"), ("players", "id")):

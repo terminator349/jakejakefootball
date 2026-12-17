@@ -164,7 +164,7 @@ dialog .close { position: sticky; top: 0; display: flex; justify-content: space-
   <section id="title" class="title" hidden>
     <div class="card hero">
       <h1>Front Office</h1>
-      <p>You own the Harbor City Herons. Get them through a 17-game season against five rival front offices without ever going over the $255M hard cap.</p>
+      <p>You own the Harbor City Herons, or whatever you call them. Get them through a 17-game season against five rival front offices without ever going over the $255M hard cap.</p>
       <div id="continue"></div>
     </div>
     <div class="card" style="margin-top:16px">
@@ -181,10 +181,13 @@ dialog .close { position: sticky; top: 0; display: flex; justify-content: space-
           <option value="normal" selected>Normal</option>
           <option value="hard">Hard</option>
         </select>
+        <input name="city" placeholder="City (Harbor City)" maxlength="24" title="Rename your team: city and nickname, or leave both blank">
+        <input name="nickname" placeholder="Nickname (Herons)" maxlength="24" title="Rename your team: city and nickname, or leave both blank">
         <button class="btn primary">Start</button>
       </form>
       <p class="note">Each game is its own save in <code>saves/</code>. It saves as you play.
         <b>Real 2025 players</b> fills the six teams with real NFL players, rated from their 2025 stats (nflverse).
+        <b>City</b> and <b>Nickname</b> rename the Herons for this game; your front office uses the new name too.
         <b>Difficulty</b> sets how hard rival GMs bargain and how well rival teams call plays: on hard they attack your weak spots and read your plays.</p>
     </div>
     <div class="card" style="margin-top:16px">
@@ -651,6 +654,7 @@ async function weekView() {
       <p class="note"><b>Sim it</b> plays the week and goes to the results. <b>Watch it</b> plays the week, then lets you follow our game drive by drive before you see any other score. <b>Call it</b> puts you on the sideline: the game sims until a key moment (a 4th down, the red zone, the two-minute drill, overtime) and hands you the call, or you call every snap.</p>
     </div>
     ${offseasonCard()}
+    ${goalsCard()}
     ${deadlineCard()}
     ${briefingCard()}
     ${gamePlanCard()}
@@ -750,6 +754,20 @@ function offseasonCard() {
     <p>Last season: ${esc(o.last_season.record)}, and we ${esc(o.last_season.playoffs || "missed the playoffs")}. ${esc(o.league)}</p>
     <table class="summary">${list("Now free agents", o.left)}${list("Re-signed", o.re_signed)}${list("Drafted", o.drafted)}${list("Improved", o.risers)}${list("Declined", o.fallers)}</table></div>`;
 }
+// 7.5: season goals: pick up to three before week 1 is played, then see where they stand.
+const goalChip = g => `<span class="chip ${g.state === "met" ? "ok" : g.state === "missed" ? "no" : ""}">${g.state}</span>`;
+const goalList = gs => `<table class="summary">${gs.map(g => `<tr><th>${esc(g.tier)}</th><td>${esc(g.title)} ${goalChip(g)} <span class="note">${esc(g.detail)}</span></td></tr>`).join("")}</table>`;
+let goalPicks = null;  // ticked but not yet set: the week view redraws when the briefing arrives
+document.addEventListener("change", e => { if (e.target.name === "goal") goalPicks = [...$$("input[name=goal]:checked")].map(i => i.value); });
+function goalsCard() {
+  const v = H.goals;
+  const ticked = g => goalPicks ? goalPicks.includes(g.id) : g.chosen;
+  if (v.locked) return v.status.length ? `<div class="card"><h2>Season goals <span class="sub">${v.status.filter(g => g.state === "met").length} of ${v.status.length} met</span></h2>${goalList(v.status)}</div>` : "";
+  const tiers = [...new Set(v.all.map(g => g.tier))];
+  return `<div class="card"><h2>Season goals <span class="sub">pick up to ${v.most}; they lock once week 1 is played</span></h2>
+    <table class="summary">${tiers.map(t => `<tr><th>${t}</th><td>${v.all.filter(g => g.tier === t).map(g => `<label style="display:block"><input type="checkbox" name="goal" value="${g.id}" ${ticked(g) ? "checked" : ""}> ${esc(g.title)}</label>`).join("")}</td></tr>`).join("")}</table>
+    <div class="row"><button class="btn" data-act="goals">Set goals</button><span class="note">${v.status.length ? `${v.status.length} set` : "None set yet."}</span></div></div>`;
+}
 // 7.1: the owner's offseason calls: who to re-sign, and the draft board.
 function offseasonView(el) {
   const o = offseasonPlan;
@@ -815,6 +833,7 @@ async function seasonOverView(el) {
         <tr><th>Moves</th><td>${s.trades.length ? `<ul class="news">${s.trades.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "No trades. "}
           ${count(s.orders_given, "order")} given; your GM's moves: ${m.approved} approved, ${m.vetoed} vetoed${m.void ? `, ${m.void} void` : ""}.
           Rivals' offers to us: ${o.accepted} accepted, ${o.rejected} turned down, ${o.expired} expired.</td></tr>
+        ${s.goals?.length ? `<tr><th>Goals</th><td>${s.goals.filter(g => g.state === "met").length} of ${s.goals.length} met${goalList(s.goals)}</td></tr>` : ""}
         <tr><th>Final cap</th><td>Payroll ${money(c.payroll)}, cap space ${money(c.cap_space)} under the ${money(c.hard_cap)} hard cap, ${c.roster} players.${c.under_the_cap ? " Never over the hard cap: the league rules refuse any move that breaks it." : ""}</td></tr>
       </table>
       <div class="row"><button class="btn primary" data-act="offseason">Play next season</button>
@@ -1038,17 +1057,19 @@ function historyView() {
         <tr><th>Titles</th><td>${h.titles.length ? h.titles.map(n => `Season ${n}`).join(", ") : "None yet."}</td></tr>
         <tr><th>Playoffs</th><td>${a.playoffs} of ${h.seasons.length} seasons</td></tr>
         <tr><th>Trades</th><td>${a.trades}</td></tr>
+        <tr><th>Goals met</th><td>${a.goals_set ? `${a.goals_met} of ${a.goals_set}` : "None set yet."}</td></tr>
         <tr><th>Most points</th><td>Season ${a.most_points}</td></tr>
         <tr><th>Fewest allowed</th><td>Season ${a.fewest_allowed}</td></tr>
       </table></div>
     <div class="card"><h2>All-time records <span class="sub">best single season</span></h2>
       ${a.leaders.length ? `<table>${a.leaders.map(l => `<tr><th>${l.stat}</th><td>${esc(l.name)} <span class="note">${l.position} · season ${l.season}</span></td><td class="num">${l.total.toLocaleString()}</td></tr>`).join("")}</table>` : `<p class="empty">No stats recorded.</p>`}</div>
     <div class="card"><h2>Season by season</h2>
-      <table><tr><th>Season</th><th>Record</th><th>Finish</th><th class="num">PF</th><th class="num">PA</th><th>Playoffs</th></tr>
-      ${h.seasons.map(s => `<tr><td>${s.season}${s.season === h.best ? ' <span class="chip">best</span>' : ""}</td><td>${s.record}</td><td>${esc(s.standing)}</td><td class="num">${s.points_for}</td><td class="num">${s.points_against}</td><td>${esc(s.playoffs)}</td></tr>`).join("")}</table>
-      ${h.seasons.slice().reverse().map(s => `<details class="notes-toggle"><summary>Season ${s.season}: trades and leaders</summary>
+      <table><tr><th>Season</th><th>Record</th><th>Finish</th><th class="num">PF</th><th class="num">PA</th><th>Playoffs</th><th>Goals</th></tr>
+      ${h.seasons.map(s => `<tr><td>${s.season}${s.season === h.best ? ' <span class="chip">best</span>' : ""}</td><td>${s.record}</td><td>${esc(s.standing)}</td><td class="num">${s.points_for}</td><td class="num">${s.points_against}</td><td>${esc(s.playoffs)}</td><td>${s.goals.length ? `${s.goals.filter(g => g.state === "met").length} of ${s.goals.length}` : ""}</td></tr>`).join("")}</table>
+      ${h.seasons.slice().reverse().map(s => `<details class="notes-toggle"><summary>Season ${s.season}: trades, leaders and goals</summary>
         <table class="summary"><tr><th>Trades</th><td>${list(s.trades)}</td></tr>
-        <tr><th>Leaders</th><td>${list(s.leaders.map(l => `${l.stat}: ${l.name} (${l.position}), ${l.total.toLocaleString()}`))}</td></tr></table></details>`).join("")}</div>
+        <tr><th>Leaders</th><td>${list(s.leaders.map(l => `${l.stat}: ${l.name} (${l.position}), ${l.total.toLocaleString()}`))}</td></tr>
+        ${s.goals.length ? `<tr><th>Goals</th><td>${list(s.goals.map(g => `${g.title}: ${g.state}`))}</td></tr>` : ""}</table></details>`).join("")}</div>
   </div>`;
 }
 async function orgChartView() {
@@ -1105,7 +1126,7 @@ $("#new-game").onsubmit = async e => {
   const f = new FormData(e.target);
   try {
     await call("/api/saves/new", { name: f.get("name"), seed: f.get("seed"), league: f.get("league"),
-                                   difficulty: f.get("difficulty") });
+                                   difficulty: f.get("difficulty"), city: f.get("city"), nickname: f.get("nickname") });
     e.target.reset(); toast(`New game ${f.get("name")} started. Good luck.`); await refresh();
   } catch (err) { fail(err); }
 };
@@ -1161,6 +1182,13 @@ document.addEventListener("click", async e => {
     else if (t.dataset.faPos !== undefined) { faPos = t.dataset.faPos; await freeAgentsView(); }
     else if (t.dataset.act === "offseason") { t.disabled = true; offseasonPlan = await call("/api/hub/offseason"); await weekView(); }
     else if (t.dataset.act === "offseason-back") { offseasonPlan = null; await weekView(); }
+    else if (t.dataset.act === "goals") {
+      const ids = [...document.querySelectorAll("input[name=goal]:checked")].map(i => i.value);
+      await call("/api/hub/goals", { goals: ids });
+      goalPicks = null;
+      toast(ids.length ? `${ids.length} goal${ids.length === 1 ? "" : "s"} set.` : "Goals cleared.");
+      await refresh();
+    }
     else if (t.dataset.act === "next-season") {
       t.disabled = true;
       const checked = name => [...document.querySelectorAll(`input[name=${name}]:checked`)].map(i => i.value);

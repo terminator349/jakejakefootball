@@ -32,7 +32,8 @@ def history(db_file: Path | None = None) -> dict:
         seasons.append({"season": r["season"], "record": s["record"], "wins": w, "losses": l, "ties": t,
                         "standing": s["standing"], "points_for": s["points_for"],
                         "points_against": s["points_against"], "playoffs": s["playoffs"] or "missed the playoffs",
-                        "trades": s["trades"], "leaders": s["leaders"]})
+                        "trades": s["trades"], "leaders": s["leaders"],
+                        "goals": s.get("goals", [])})  # 7.5; a season from before it had none
     if not seasons:
         return {"seasons": [], "best": None, "titles": [], "all_time": None}
 
@@ -51,6 +52,8 @@ def history(db_file: Path | None = None) -> dict:
             "record": f"{wins}-{losses}" + (f"-{ties}" if ties else ""),
             "playoffs": sum(s["playoffs"] != "missed the playoffs" for s in seasons),
             "trades": sum(len(s["trades"]) for s in seasons),
+            "goals_met": sum(g["state"] == "met" for s in seasons for g in s["goals"]),
+            "goals_set": sum(len(s["goals"]) for s in seasons),
             "most_points": max(seasons, key=lambda s: s["points_for"])["season"],
             "fewest_allowed": min(seasons, key=lambda s: s["points_against"])["season"],
             "leaders": list(marks.values()),

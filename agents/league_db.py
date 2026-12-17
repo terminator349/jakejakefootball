@@ -397,10 +397,11 @@ class OutdatedDatabase(Exception):
 
 
 def build(db_file: Path | None = None, seed_file: Path | None = None, season_seed: int | None = None,
-          league: str | None = None, difficulty: str = "normal") -> None:
+          league: str | None = None, difficulty: str = "normal", team_name: tuple[str, str] | None = None) -> None:
     """Create the database from the seed, at week 1 with a fresh schedule, replacing
     any database already there. `league` picks the seed from LEAGUES (default: the
-    generated league); `difficulty` is easy, normal or hard (task 4.5)."""
+    generated league); `difficulty` is easy, normal or hard (task 4.5); `team_name`, a
+    (city, nickname), renames our team (task 7.6)."""
     from agents import difficulty as levels
     from agents import free_agency  # free_agency imports this module
     from agents.season import make_schedule  # season imports this module
@@ -415,6 +416,9 @@ def build(db_file: Path | None = None, seed_file: Path | None = None, season_see
     if not seed_file.exists():
         raise FileNotFoundError(f"{seed_file} not found. Run: python data/generate_league.py")
     seed = json.loads(seed_file.read_text())
+    if team_name:  # 7.6: our team's own name (its id stays, so saves and tools don't change)
+        city, name = check_team_name(*team_name, seed["teams"], seed["our_team"])
+        seed["teams"] = [{**t, "city": city, "name": name} if t["id"] == seed["our_team"] else t for t in seed["teams"]]
 
     # Build beside the real file and swap it in at the end, so nobody reads a half-built league.
     tmp_file = db_file.with_name(db_file.name + ".tmp")
@@ -529,6 +533,38 @@ def difficulty(db_file: Path | None = None) -> str:
         return setting(db, "difficulty", "normal")
     finally:
         db.close()
+
+
+DEFAULT_NAME = "Harbor City Herons"  # what the agents' prompts say; named() swaps in the save's
+NAME_MAX = 24
+
+
+def check_team_name(city: str, name: str, teams: list[dict], our_team: str) -> tuple[str, str]:
+    """7.6: a new city and nickname for our team, tidied, or ValueError saying what's wrong."""
+    city, name = " ".join(city.split()), " ".join(name.split())
+    if not city or not name:
+        raise ValueError("Give the team both a city and a nickname.")
+    if len(city) > NAME_MAX or len(name) > NAME_MAX:
+        raise ValueError(f"Keep the city and the nickname to {NAME_MAX} characters each.")
+    if name.lower() in {t["name"].lower() for t in teams if t["id"] != our_team}:
+        raise ValueError(f"The {name} are already in the league: pick another nickname.")
+    return city, name
+
+
+def our_name(db_file: Path | None = None) -> tuple[str, str]:
+    """Our team's city and nickname."""
+    db = connect(db_file)
+    try:
+        row = db.execute("SELECT city, name FROM teams WHERE id = ?", (setting(db, "our_team", "HAR"),)).fetchone()
+    finally:
+        db.close()
+    return row["city"], row["name"]
+
+
+def named(texts: list[str], db_file: Path | None = None) -> list[str]:
+    """Agent instructions with our team's own name in place of the default one (7.6)."""
+    city, name = our_name(db_file)
+    return [t.replace(DEFAULT_NAME, f"{city} {name}").replace("Herons", name) for t in texts]
 
 
 def league_kind(db_file: Path | None = None) -> str:

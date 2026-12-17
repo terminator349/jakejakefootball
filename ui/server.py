@@ -29,7 +29,7 @@ from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from agents import (achievements, briefing, deadline, free_agency, game_loop, gameday, history, league_db, live,
+from agents import (achievements, briefing, deadline, free_agency, game_loop, gameday, goals, history, league_db, live,
                     memory, offseason, orders, org_chart, playoffs, rivals, rules, saves, season, tools)
 
 PROJECT_ROOT = Path(__file__).parent.parent
@@ -87,7 +87,8 @@ async def new_game(request, body):
     seed = body.get("seed")
     path = saves.new_game(body.get("name", ""), season_seed=int(seed) if seed not in (None, "") else None,
                           overwrite=bool(body.get("overwrite")), league=body.get("league") or "generated",
-                          difficulty=body.get("difficulty") or "normal")
+                          difficulty=body.get("difficulty") or "normal",
+                          city=str(body.get("city") or ""), nickname=str(body.get("nickname") or ""))  # 7.6
     saves.load_game(path.stem)
     return {"loaded": path.stem}
 
@@ -292,6 +293,7 @@ async def hub(request, body):
             "season_number": offseason.season_number(),  # 6.5: playing on, season after season
             "history": history.history(),  # 7.3: every finished season, and records across them
             "rivals": rivals.relations(),  # 7.4: each rival's style, mood toward us and memory
+            "goals": goals.view(),  # 7.5: the owner's season goals, and where they stand
             "offseason": offseason.last_offseason() if week["week"] == 1 else None}  # 6.5: the summer just gone
 
 
@@ -332,6 +334,12 @@ async def hub_sign(request, body):
     """7.2: the owner signs a free agent at his asking price, inside the roster limit and the cap."""
     _needs_a_save()
     return free_agency.sign(str(body.get("player_id") or ""), free_agency.OUR_TEAM)
+
+
+async def hub_goals(request, body):
+    """7.5: the owner sets up to three season goals, before week 1 is played."""
+    _needs_a_save()
+    return {"goals": goals.choose([str(i) for i in body.get("goals") or []])}
 
 
 async def hub_offseason(request, body):
@@ -514,6 +522,7 @@ app = Starlette(routes=[
     Route("/api/hub/offseason", api(hub_offseason)),
     Route("/api/hub/free-agents", api(hub_free_agents)),
     Route("/api/hub/free-agents/sign", api(hub_sign), methods=["POST"]),
+    Route("/api/hub/goals", api(hub_goals), methods=["POST"]),
     Route("/api/hub/next-season", api(hub_next_season), methods=["POST"]),
     Route("/api/live", api(live_state)),
     Route("/api/live/start", api(live_start), methods=["POST"]),

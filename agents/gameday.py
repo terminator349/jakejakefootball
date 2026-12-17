@@ -262,7 +262,7 @@ def style_problems(plan: GamePlan) -> list[str]:
 
 def build_coach(debug: bool = False) -> Agent:
     """The head coach writing the plan. No tools: the facts come in the message."""
-    return Agent(name="Coaching", model=specialist_model(), instructions=INSTRUCTIONS,
+    return Agent(name="Coaching", model=specialist_model(), instructions=league_db.named(INSTRUCTIONS),
                  output_schema=GamePlan, debug_mode=debug)
 
 

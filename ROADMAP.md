@@ -5,7 +5,7 @@ task. Fourteen weeks, from the week of Oct 26, 2026 to the week of Jan 25, 2027.
 Task numbers match the chart; the README and code use the same numbers.
 
 Status as of Dec 17, 2026 (week 8). Phases 5 and 6 are done; in Phase 7, 7.1 -
-7.4 are done and 7.5 (season goals) is next.
+7.6 are done and 7.7 (a better GM at the deadline) is next.
 
 **Change on Nov 11: the project is now an interactive game.** The original
 tasks keep their numbers and meaning, so earlier progress reports stay correct.
@@ -566,7 +566,7 @@ card for each rival: its style, mood (warm, neutral or cold) and goodwill, what
 that goodwill does to its asking price on a trade with us, its patience for
 counteroffers, how much it holds a grudge, and its last five memories of us.
 
-### 7.5 Season goals
+### 7.5 Season goals - Done (Dec 17)
 At week 1 the owner picks up to three goals for the season, from four tiers.
 Checked in plain Python from the save, like achievements, and shown on the
 summary and in the franchise history. Goals lock once week 1 is played.
@@ -577,10 +577,23 @@ summary and in the franchise history. Goals lock once week 1 is played.
     Legendary   win every home game; win the championship without making a trade;
                 allow the fewest points in the league and win the championship
 
-### 7.6 Name your team
+Done Dec 17: `agents/goals.py`. The owner ticks up to three on the week screen
+(`/api/hub/goals`); they're kept in `settings` and lock once a week 1 game is
+played or being called. Each is open, met or missed, read from the save and
+reusing the achievement checks (wins and records are the regular season's). The
+season summary keeps them, so the History tab shows goals met by season and in
+all; the next season starts with none.
+
+### 7.6 Name your team - Done (Dec 17)
 A new game can rename the Herons: city and nickname (the team id stays HAR, so
 saves and tools don't change). Shown everywhere the team's name is, and the
 agents use it in the briefing and their replies.
+
+Done Dec 17: New game takes a city and a nickname (both or neither, up to 24
+characters, and not a rival's nickname), checked before the save is built. Every
+screen already reads the name from the save; the agents' instructions name the
+team through `league_db.named()`, which puts the save's name in place of "Harbor
+City Herons".
 
 ### 7.7 A better GM at the deadline
 Use 6.2's result: if listening to the GM sometimes costs wins (early seeds lost

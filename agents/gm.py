@@ -30,7 +30,7 @@ from agno.agent import Agent
 from agno.team import Team, TeamMode
 from pydantic import BaseModel, Field
 
-from agents import a2a, analytics, cap_contracts, coaching, draft_desk, medical, memory, scouting, skills
+from agents import a2a, analytics, cap_contracts, coaching, draft_desk, league_db, medical, memory, scouting, skills
 from agents.analytics import specialist_model
 from agents.tools import list_teams
 
@@ -82,7 +82,8 @@ def build_gm_team(analytics_office, cap_office, coaching_office, medical_office,
     Office tools for the four League Office specialists (see `front_office()`, which opens them)."""
     return Team(
         name="General Manager",
-        role="General manager of the Harbor City Herons, the owner's one point of contact.",
+        role=league_db.named(["General manager of the Harbor City Herons, the owner's one point of contact."],
+                            db_file)[0],
         mode=TeamMode.coordinate,
         model=specialist_model(),
         members=[
@@ -92,7 +93,7 @@ def build_gm_team(analytics_office, cap_office, coaching_office, medical_office,
             coaching.build_coaching_agent(coaching_office, debug=debug),
             medical.build_medical_agent(medical_office, debug=debug),
         ],
-        instructions=[
+        instructions=league_db.named([
             "You are the general manager of the Harbor City Herons (team id HAR) in a six-team American "
             "football league. The owner asks you questions; you answer them by consulting your specialists, "
             "because you have no data of your own.",
@@ -129,7 +130,7 @@ def build_gm_team(analytics_office, cap_office, coaching_office, medical_office,
             # The front-office-memo skill (task 1.5), always on: the GM only ever writes to the owner.
             "The house style for anything the owner reads:\n" + skills.section("front-office-memo", "House style"),
             "How to answer the owner:\n" + skills.section("front-office-memo", "Answering the owner"),
-        ],
+        ], db_file),
         tool_call_limit=DELEGATION_LIMIT,
         additional_context=remembered,  # the season so far (4.2)
         # Later specialists see what earlier ones said, so a cap check can use the

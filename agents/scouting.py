@@ -35,7 +35,7 @@ from agno.agent import Agent
 from agno.team import Team, TeamMode
 from pydantic import BaseModel, Field
 
-from agents import a2a, draft_desk, memory, negotiation, skills
+from agents import a2a, draft_desk, league_db, memory, negotiation, skills
 from agents import trade_desk as desk
 from agents.analytics import specialist_model
 from agents.league_db import connect, current_injuries, load_league
@@ -322,7 +322,7 @@ def build_scout(side: str, max_salary: float | None = None, protected=(), max_ad
         model=specialist_model(),
         tools=build_scout_tools(positions, max_salary, protected, max_added_payroll, db_file),
         tool_call_limit=SCOUT_TOOL_LIMIT,
-        instructions=[
+        instructions=league_db.named([
             f"You are the {side} pro scout of the Harbor City Herons (team id HAR) in a six-team American football "
             f"league. You scout {', '.join(positions)} on the other five teams, for trades.",
             "Call scout_targets once for each position you're asked about. It lists the players there who would "
@@ -333,7 +333,7 @@ def build_scout(side: str, max_salary: float | None = None, protected=(), max_ad
             "If nobody at a position would start for us, say so: an empty list is a fine report.",
             "How to grade:\n" + skills.section("scouting", "Grades"),
             "How to write a note:\n" + skills.section("scouting", "Notes"),
-        ],
+        ], db_file),
         output_schema=ScoutReport,
         parser_model=specialist_model(),
         parser_model_prompt=SCOUT_PARSER_PROMPT,
@@ -356,7 +356,7 @@ def build_scouting_team(max_salary: float | None = None, protected=(), max_added
         model=specialist_model(),
         members=[build_scout("offense", **limits, debug=debug), build_scout("defense", **limits, debug=debug),
                  draft_desk.build_draft_desk(draft_file, debug=debug)],
-        instructions=[
+        instructions=league_db.named([
             "You are the scouting director of the Harbor City Herons (team id HAR) in a six-team American football "
             "league. You report to the general manager. You have no data of your own: your scouts do the looking.",
             f"Pro scout, offense covers {', '.join(OFFENSE)}. Pro scout, defense covers {', '.join(DEFENSE)}. "
@@ -366,7 +366,7 @@ def build_scouting_team(max_salary: float | None = None, protected=(), max_added
             "Then report to the GM: a short summary of the best targets and what they'd take, and every player your "
             "scouts graded, best first, with the player id, grade and note exactly as the scout wrote them. Never "
             "add a player they didn't grade.",
-        ],
+        ], db_file),
         tool_call_limit=DIRECTOR_DELEGATIONS,
         share_member_interactions=True,
         store_member_responses=True,

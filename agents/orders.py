@@ -40,7 +40,7 @@ from agno.tools.mcp import MCPTools
 from mcp import StdioServerParameters
 from pydantic import BaseModel, Field
 
-from agents import memory, rules, scouting, skills
+from agents import league_db, memory, rules, scouting, skills
 from agents import trade_desk as desk
 from agents.league_db import connect, load_league
 
@@ -92,7 +92,7 @@ READ_INSTRUCTIONS = [
 
 def build_reader(debug: bool = False) -> Agent:
     from agents.analytics import specialist_model
-    return Agent(name="General Manager", model=specialist_model(), instructions=READ_INSTRUCTIONS,
+    return Agent(name="General Manager", model=specialist_model(), instructions=league_db.named(READ_INSTRUCTIONS),
                  output_schema=OrderTerms, debug_mode=debug)
 
 
@@ -499,7 +499,8 @@ def build_searcher(league_office, trade_tools, order_id: int, db_file: Path | No
     return Agent(name="General Manager", model=specialist_model(),
                  tools=[league_office, trade_tools, *build_tools(order_id, db_file)],
                  skills=skills.load("negotiation"),  # how the other side will score it (2.2)
-                 instructions=SEARCH_INSTRUCTIONS, tool_call_limit=SEARCH_TOOL_LIMIT, debug_mode=debug)
+                 instructions=league_db.named(SEARCH_INSTRUCTIONS, db_file), tool_call_limit=SEARCH_TOOL_LIMIT,
+                 debug_mode=debug)
 
 
 def search_prompt(order: dict, standing: list[dict], league: dict, week: int, report: dict | None = None,

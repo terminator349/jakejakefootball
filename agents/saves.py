@@ -30,11 +30,11 @@ def save_path(name: str) -> Path:
 
 
 def new_game(name: str, season_seed: int | None = None, overwrite: bool = False, league: str = "generated",
-             difficulty: str = "normal") -> Path:
+             difficulty: str = "normal", city: str = "", nickname: str = "") -> Path:
     """Start a new game in saves/<name>.db, at week 1 of a fresh season. Picks a random
     season seed unless one is given. Refuses to replace an existing save unless told to.
     `league` is "generated" or "real" (task 4.4: the franchises filled with real players), and
-    `difficulty` easy, normal or hard (task 4.5)."""
+    `difficulty` easy, normal or hard (task 4.5). `city` and `nickname` rename our team (7.6)."""
     if league not in league_db.LEAGUES:
         raise ValueError(f"Unknown league {league!r}. Valid: {list(league_db.LEAGUES)}")
     levels.check(difficulty)
@@ -43,7 +43,7 @@ def new_game(name: str, season_seed: int | None = None, overwrite: bool = False,
         raise FileExistsError(f"There is already a save called {name!r}.")
     SAVES_DIR.mkdir(exist_ok=True)
     league_db.build(path, season_seed=secrets.randbelow(2**31) if season_seed is None else season_seed, league=league,
-                    difficulty=difficulty)
+                    difficulty=difficulty, team_name=(city, nickname) if city.strip() or nickname.strip() else None)
     return path
 
 
