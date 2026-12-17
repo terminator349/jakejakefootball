@@ -4,7 +4,8 @@ The build plan from the Front Office Build Schedule (Google Sheets), one row per
 task. Fourteen weeks, from the week of Oct 26, 2026 to the week of Jan 25, 2027.
 Task numbers match the chart; the README and code use the same numbers.
 
-Status as of Nov 19, 2026 (week 4).
+Status as of Dec 17, 2026 (week 8). Phases 5 and 6 are done; in Phase 7, 7.1 -
+7.6 are done and 7.7 (a better GM at the deadline) is next.
 
 **Change on Nov 11: the project is now an interactive game.** The original
 tasks keep their numbers and meaning, so earlier progress reports stay correct.
@@ -80,9 +81,12 @@ GM briefing
 | W9   | Dec 21 - 27    | 2.3 (done early)                       |
 | W10  | Dec 28 - Jan 3 | 3.2 (done early), G6 (done early)      |
 | W11  | Jan 4 - 10     | 3.2 (done early), 4.2 (done early)     |
-| W12  | Jan 11 - 17    | 4.1 (done early), 4.3, 4.5             |
-| W13  | Jan 18 - 24    | 4.4 (stretch, done early), 5.1         |
-| W14  | Jan 25 - 31    | 5.1, 5.2                               |
+| W12  | Jan 11 - 17    | 4.1, 4.3, 4.5 (all done early)          |
+| W13  | Jan 18 - 24    | 4.4 (stretch, done early), 5.1 (done early) |
+| W14  | Jan 25 - 31    | 5.1, 5.2 (both done early)             |
+
+Phase 6 (added Dec 1, on top of the plan): 6.1 and 6.4 in W6 - W7, 6.2 and
+6.3 in W7, and 6.5 (multiple seasons) from W8.
 
 Milestones: the game is **playable with no AI** at the end of W4 (G2), the GM
 **briefs the owner** each week at the end of W5 (G3), the owner **calls plays
@@ -187,7 +191,7 @@ seed plus the owner's calls and rebuilt by replaying them, so it survives Save &
 quit and a restart. Offensive calls show how our players match up for each
 play; defensive calls show what each one stops and the opponent's best
 matchups. The owner can switch levels or sim the rest at any time. Coaching's
-suggested call (2.1) is still to come.
+suggested call came with 5.1.
 
 ### 1.3 Cap & Contracts agent (W4 - W5) - Done
 A specialist agent that reads payroll and contracts and says whether a move fits
@@ -339,8 +343,8 @@ wired into the GM's Team at first.
 Done Nov 24: both are now members of the GM's Team (`agents/gm.py`), alongside
 Analytics, Cap & Contracts and Scouting - the owner can ask the GM about an
 injury or the depth chart and it delegates to Medical or Coaching like any
-other specialist. Call It (G8) still doesn't ask Coaching for a suggested call
-during a live game; that remains open.
+other specialist. Coaching's suggested call in Call It, and a weekly game plan,
+came with 5.1.
 
 ```powershell
 python check_coaching.py                                              # game plan + depth chart for our team
@@ -406,22 +410,195 @@ rated from his real stats on the generated league's scale, so the simulator
 stays balanced. The generated league stays the default. Salaries are estimated
 from ratings, because nflverse's contract data ends in 2022.
 
-### 4.5 Difficulty levels: easy, normal, hard (W12)
+### 4.5 Difficulty levels: easy, normal, hard (W12) - Done early (Nov 24)
 No longer a stretch goal, since a game needs it: chosen at "New game", it sets
 how shrewdly rival GMs negotiate and how well rival teams call plays. The
 negotiation margins for easy, normal and hard are already in
 `agents/negotiation.py` (2.2); 4.5 stores the choice in the save.
 
+Done Nov 24, ahead of W12. The save keeps the difficulty; it sets every rival's
+trade margin wherever a trade is judged, and how sharply rival teams call plays
+(attacking our weak units, reading our plays). The Herons never change, and
+normal is exactly the game before 4.5. Over 1,000 simulated games the Herons
+win 38% on easy, 30% on normal and 24% on hard.
+
 ## Phase 5: Testing and submission
 
-### 5.1 Integration testing and cost check (W13 - W14)
+### 5.1 Integration testing and cost check (W13 - W14) - Done early (Dec 1)
 End-to-end tests of the full front office, including a scripted full-season
 playthrough, plus a check of what one season played costs in model tokens,
 including Coaching's game-day advice.
 
-### 5.2 Demo script, backup recording, slides (W14)
+Done Dec 1. Coaching joined game day: a suggested call on every snap of Call
+it (plain Python; following it wins 39% of games against 27.5% for the
+computer's own calls, over 600 games each way) and a weekly game plan written
+by the model and number-checked like the briefing. A scripted owner plays a
+whole season through the game's web API, checking the cap, the rosters, the
+players and the standings after every week (`tests/test_integration.py`, no
+key needed). `season_check.py` plays the same season with the agents on and
+measures it: one season (90 model calls,
+playoffs included) cost $0.105, about $0.006 a week, a third of it Coaching's
+weekly game plan; OpenRouter's own figure for the key agreed ($0.1048).
+
+### 5.2 Demo script, backup recording, slides (W14) - Done early (Dec 1)
 The demo is a live game: a few weeks of play and a trade at the deadline, with
 a recording of a full season as the backup, plus presentation slides.
+
+Done Dec 1: the demo script (`private/Demo Script.md`), a save at the deadline
+for the live part, a whole season played with the agents on as the backup
+(the save and a week-by-week transcript; the video is recorded from it), and
+an eleven-slide deck with speaker notes.
+
+## Phase 6: Deeper rivals, proof and replay value (added Dec 1)
+
+With every planned task done by W6, these go on top, in this order. Each keeps
+the design rules: plain Python owns the numbers, the model only decides inside
+them and writes, and everything plays with no API key.
+
+### 6.1 Rival personalities, memory and haggling (W6 - W7) - Done (Dec 8)
+Each rival front office gets a character that changes how it deals, not only
+how it talks: how much it wants to win a trade, how many rounds it will haggle,
+and how long it holds a grudge. It remembers its dealings with us (trades made,
+lowball offers, offers we turned down, talks we dragged out) and that
+relationship moves its asking price. The owner can counter a rival's offer or
+counteroffer back, swapping one player for another, and the rival answers
+again until a deal is done or its patience runs out.
+
+Done Dec 8: each rival has a style, a tilt on its margin, a patience and a
+grudge (`agents/rivals.py`). It keeps a memory of trades, lowballs, offers we
+turned down and talks it walked away from (`rival_memory`, schema 12), and
+that goodwill moves its asking price. On the This week tab the owner can
+counter an offer back, swapping one player; the rival answers again until a
+deal is done or its patience runs out. With a key, the rival's GM hears the
+history and the round; without one, the rules answer.
+
+### 6.2 GM benchmark (W7) - Done (Dec 10)
+Measure the front office the way 5.1 measured the coach: many seeded seasons
+where the owner takes the GM's deadline moves and its read on rival offers,
+against the same seasons with no trades at all. Wins, point difference,
+playoffs and cap space, with no API key (the rules' search), and with the model
+on for a few seasons. The result becomes a slide.
+
+### 6.3 Achievements (W7) - Done (Dec 8)
+Milestones the owner unlocks during a season, checked in plain Python from the
+save: a first trade, a deal closed after haggling, a game called and won, a
+shutout, a comeback, beating every rival, the playoffs, a title. Kept in the
+save with the week each was earned, shown on their own screen and announced
+when earned.
+
+Done Dec 8: thirteen achievements (`agents/achievements.py`), checked from the
+save whenever the owner looks at the week, kept in the `achievements` table
+with the week each was earned, announced with a toast and shown on their own
+tab. Once earned, one stays earned, across seasons too.
+
+### 6.4 Dark mode (W6) - Done (Dec 2)
+A light / dark switch in the header, remembered in the browser. Dark is the
+default.
+
+### 6.5 Multiple seasons (W8 and later) - Done early (Dec 8)
+Play on after the summary: contracts run down and expire, players age and
+their ratings move, the rookie draft (G7) refills the rosters, the cap rolls
+over, and the front office's memory and the rivals' grudges carry into the next
+season. The biggest of these, so it starts only once 6.1 - 6.4 are done.
+
+Done Dec 8: "Play next season" on the season summary runs the offseason in
+plain Python, seeded by the season (`agents/offseason.py`). Everyone ages a
+year and ratings move with age; contracts run down; a player whose contract is
+up re-signs at his market value if he is 31 or younger, 60 or better and his
+team can still fill its roster, else he leaves the league. A rookie draft,
+worst record first, refills every roster to 48, each team taking the best
+prospect at its thinnest position on a three-year rookie deal, inside the
+roster limits and the hard cap. The cap rolls over to a new league year under
+the same hard cap. The finished season is kept (`seasons` table, schema 13):
+its summary, the offseason report shown in week 1, and the owner's decisions
+and trades, which the front office still remembers as "Season 1, week 5".
+The rivals' grudges carry as they are. Then a new seed draws a new schedule.
+The Herons' re-signings and picks follow the same rules for now; the owner
+gets the choice when the draft (G7) comes into the game.
+
+## Phase 7: Playing on (added Dec 8)
+
+With multiple seasons in (6.5), these give the owner more to decide between and
+across seasons. Same design rules as Phase 6. In this order:
+
+### 7.1 The owner's offseason calls (finishes G7) - Done (Dec 8)
+"Play next season" opens an offseason screen instead of running straight
+through. The owner sees the Herons' expiring contracts (each player's new age
+and rating, his asking price and the GM's advice) and picks who to re-sign,
+inside the hard cap with room left to fill the roster. Then the draft class,
+with the GM's suggested picks: the owner checks the prospects they want on
+their draft board, and at each Herons pick the best one still on the board is
+taken (the GM picks by need once the board is empty). The rivals still decide
+by the rules.
+
+Done Dec 8: "Play next season" opens the offseason screen (`offseason.preview()`,
+`/api/hub/offseason`). The whole summer is drawn from the season seed before
+anyone decides, so what the screen offers is exactly what happens: every
+asking price and contract length, and a draft class sized as if every
+expiring player left. A re-signing that leaves no room to fill the roster
+under the cap is refused with the player's name. Without the owner's choices
+(the benchmark) the rules still decide for the Herons. The old G7 section's
+draft agent stays unbuilt: the GM's picks are plain Python.
+
+### 7.2 Free agents - Done (Dec 17)
+Players whose contracts run out go into a free-agent pool instead of leaving
+the league. Any team can sign one at his asking price, inside the roster limits
+and the hard cap: a second way to fix a position besides a trade. Rivals sign
+by need between weeks; unsigned players are gone at the next offseason.
+
+### 7.3 Franchise history - Done (Dec 10)
+A tab listing every finished season from the save (`seasons`): record, finish,
+playoffs, trades, season leaders and goals met, with best season, titles and
+all-time records across them.
+
+Done Dec 10: the History tab (`agents/history.py`, `history` on the hub) reads
+each kept season summary: record, finish, points, playoffs, trades and leaders,
+then the all-time record, best season (a title first, then wins, then point
+difference), titles, playoff trips, and each leader stat's best single season.
+Goals met waits for 7.5, which can add them to the summary it keeps.
+
+### 7.4 Rival relations - Done (Dec 17)
+A card with each rival front office: its style, its mood toward us and what it
+remembers (6.1), so a grudge is something the owner plans around.
+
+Done Dec 17: the Rivals tab (`rivals.relations()`, `rivals` on the hub) shows a
+card for each rival: its style, mood (warm, neutral or cold) and goodwill, what
+that goodwill does to its asking price on a trade with us, its patience for
+counteroffers, how much it holds a grudge, and its last five memories of us.
+
+### 7.5 Season goals - Done (Dec 17)
+At week 1 the owner picks up to three goals for the season, from four tiers.
+Checked in plain Python from the save, like achievements, and shown on the
+summary and in the franchise history. Goals lock once week 1 is played.
+
+    Easy        win 7 games; finish with $5M of cap space or more; win a game you called
+    Normal      finish with a winning record; make the playoffs; beat every rival at least once
+    Hard        win 12 games; the league's best point difference; win the championship
+    Legendary   win every home game; win the championship without making a trade;
+                allow the fewest points in the league and win the championship
+
+Done Dec 17: `agents/goals.py`. The owner ticks up to three on the week screen
+(`/api/hub/goals`); they're kept in `settings` and lock once a week 1 game is
+played or being called. Each is open, met or missed, read from the save and
+reusing the achievement checks (wins and records are the regular season's). The
+season summary keeps them, so the History tab shows goals met by season and in
+all; the next season starts with none.
+
+### 7.6 Name your team - Done (Dec 17)
+A new game can rename the Herons: city and nickname (the team id stays HAR, so
+saves and tools don't change). Shown everywhere the team's name is, and the
+agents use it in the briefing and their replies.
+
+Done Dec 17: New game takes a city and a nickname (both or neither, up to 24
+characters, and not a rival's nickname), checked before the save is built. Every
+screen already reads the name from the save; the agents' instructions name the
+team through `league_db.named()`, which puts the save's name in place of "Harbor
+City Herons".
+
+### 7.7 A better GM at the deadline
+Use 6.2's result: if listening to the GM sometimes costs wins (early seeds lost
+3-14 against 8-9 with no trades), find which moves cost them and tighten the
+search, then run the benchmark again.
 
 ## Throughout
 The proposal's standing goals apply to every task: every decision grounded in

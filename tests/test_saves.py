@@ -22,7 +22,7 @@ def test_new_game_copies_the_seed(saves_dir):
     path = saves.new_game("herons", season_seed=11)
     assert path == saves_dir / "herons.db"
     seed = json.loads(league_db.SEED_FILE.read_text())
-    assert league_db.load_league(path) == seed
+    assert league_db.load_league(path) == {**seed, "difficulty": "normal"}  # the save adds its difficulty (4.5)
     assert season.current_week(path) == 1
 
 

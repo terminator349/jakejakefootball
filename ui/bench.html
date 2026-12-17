@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Front Office Test Bench</title>
 <link rel="stylesheet" href="/static/common.css">
+<script>/* 6.4: the theme before the first paint; dark unless the player chose light */
+try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "dark"; }
+catch (e) { document.documentElement.dataset.theme = "dark"; }</script>
 <style>
 @media (max-width: 760px) { .trade-cols { grid-template-columns: 1fr; } }
 pre { font: 12px/1.45 var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 10px; overflow: auto; max-height: 420px; margin: 6px 0; white-space: pre-wrap; word-break: break-word; }
@@ -23,7 +26,7 @@ pre { font: 12px/1.45 var(--mono); background: var(--bg); border: 1px solid var(
 .game .teams { min-width: 150px; }
 .final { font-variant-numeric: tabular-nums; font-weight: 600; }
 .toolcard { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 8px 0; cursor: pointer; }
-.toolcard:hover { border-color: var(--accent); }
+.toolcard:hover { border-color: var(--muted); }
 .toolcard .desc { color: var(--muted); font-size: 12px; white-space: pre-wrap; max-height: 3.2em; overflow: hidden; }
 .examples { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
 .examples button { font-size: 12px; }
@@ -35,6 +38,7 @@ span[data-box] { cursor: pointer; text-decoration: underline dotted; }
   <div class="top">
     <h1>Front Office <small>test bench</small></h1>
     <div class="chips" id="chips"></div>
+    <button class="btn sm" data-theme-toggle title="Switch between light and dark">Light mode</button>
   </div>
   <nav id="tabs">
     <button data-tab="game" class="on">Game &amp; saves</button>
@@ -288,7 +292,7 @@ async function loadTeams() {
   $("#teams").innerHTML = `<table><tr><th>Team</th><th class="num">Payroll</th><th class="num">Cap space</th><th></th></tr>
     ${data.teams.map(t => `<tr class="click ${t.id === data.our_team ? "ours" : ""}" data-team="${t.id}"><td><b>${t.id}</b> ${esc(t.city)} ${esc(t.name)}</td>
       <td class="num">$${t.payroll.toFixed(1)}M</td><td class="num">$${t.cap_space.toFixed(1)}M</td>
-      <td style="width:90px"><span class="gapbar" style="width:${Math.max(2, 80 * t.cap_space / maxSpace)}px;background:var(--accent)"></span></td></tr>`).join("")}</table>`;
+      <td style="width:90px"><span class="gapbar" style="width:${Math.max(2, 80 * t.cap_space / maxSpace)}px;background:var(--muted)"></span></td></tr>`).join("")}</table>`;
   for (const sel of ["#roster-team", "#cmp-team", ...$$(".side-team")]) {
     const el = typeof sel === "string" ? $(sel) : sel;
     const keep = el.value || (el.closest("[data-side]") ? state.trade[el.closest("[data-side]").dataset.side].team : data.our_team);
@@ -404,7 +408,7 @@ async function callMcp() {
 // ---- agents -----------------------------------------------------------
 const AGENTS = {
   gm: { task: "1.4", report: "GMReport, grounded in the data", calls: "Who the GM asked, and what each specialist did",
-    about: "Runs the GM's Agno team against the loaded league: the GM decides which specialists to ask, writes each a task, and combines their answers. Analytics and Cap & Contracts each start their own League Office server; Scouting is a team of its own, whose director asks two pro scouts and the Draft desk (Draft Day's results). A run takes 1-3 minutes.",
+    about: "Runs the GM's Agno team against the loaded league, each specialist reached over A2A: the GM decides which specialists to ask, writes each a task, and combines their answers. Analytics and Cap & Contracts each start their own League Office server; Scouting is a team of its own, whose director asks two pro scouts and the Draft desk (Draft Day's results). A run takes 1-3 minutes.",
     examples: ["We're 1 game out of a playoff spot. Where is our roster weakest, and can we afford a player who fixes it?",
       "Who could we trade for to fix our secondary, and what would it cost us?",
       "Can we afford a $6M safety, and would one fix our secondary?",

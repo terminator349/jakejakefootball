@@ -22,6 +22,18 @@ function toast(msg, kind = "good") {
 }
 const fail = e => toast(e?.error || e?.message || String(e), "bad");
 
+// 6.4: light or dark, remembered in the browser (dark unless the player picks light).
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem("theme", theme); } catch (e) { /* private window: this page only */ }
+  $$("[data-theme-toggle]").forEach(b => b.textContent = theme === "dark" ? "Light mode" : "Dark mode");
+}
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-theme-toggle]"))
+    setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+});
+setTheme(document.documentElement.dataset.theme || "dark");
+
 // ---- Football formatting ------------------------------------------------
 const clockText = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const QUARTERS = { 1: "1st quarter", 2: "2nd quarter", 3: "3rd quarter", 4: "4th quarter", 5: "Overtime" };
@@ -73,7 +85,7 @@ function boxScoreHtml(b, ourTeam) {
         <div><b>Passing</b>${lead("pass_yds", p => `${p.pass_cmp}/${p.pass_att}, ${p.pass_yds} yds, ${p.pass_td || 0} TD, ${p.int_thrown || 0} INT`)}</div>
         <div><b>Rushing</b>${lead("rush_yds", p => `${p.rush_att} for ${p.rush_yds} yds, ${p.rush_td || 0} TD`)}</div>
         <div><b>Receiving</b>${lead("rec_yds", p => `${p.rec} for ${p.rec_yds} yds, ${p.rec_td || 0} TD`)}</div>
-        <div><b>Sacks</b>${lead("def_sacks", p => `${p.def_sacks}`)}<b style="margin-top:6px">Interceptions</b>${lead("def_int", p => `${p.def_int}`)}</div>
+        <div><b>Sacks</b>${lead("def_sacks", p => `${p.def_sacks}`)}<b style="margin-top:8px">Interceptions</b>${lead("def_int", p => `${p.def_int}`)}</div>
       </div></div>
     <h3>Drives <span class="sub">${b.drives.length} possessions</span></h3>
     <div class="scroll">${driveTable(b, b.drives, ourTeam)}</div>

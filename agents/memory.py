@@ -165,12 +165,29 @@ def _answers(db) -> list[dict]:
     return out
 
 
+def kept(entry: dict) -> bool:
+    """What is always recalled, and kept past the season (6.5): the owner's decisions, the
+    trades made, and offers to us the owner turned down in their own words."""
+    return entry["kind"] in DECISIONS or entry["kind"] == "offer_to_us" and bool(entry["owner_words"])
+
+
+def _past(db) -> list[dict]:
+    """6.5: what was kept of past seasons, as week 0 of this one, labelled with when it was."""
+    return [{**e, "week": 0, "when": f"Season {r['season']}, week {e['week']}"}
+            for r in db.execute("SELECT season, memory FROM seasons ORDER BY season") for e in json.loads(r["memory"])]
+
+
+def _when(entry: dict) -> str:
+    return entry.get("when") or f"Week {entry['week']}"
+
+
 def timeline(db_file: Path | None = None) -> list[dict]:
-    """Everything the front office remembers this season, oldest first."""
+    """Everything the front office remembers this season, oldest first, after what it kept
+    from past seasons (week 0)."""
     db = connect(db_file)
     try:
         names, cities = _names(db), _cities(db)
-        entries = (_orders(db) + _moves(db, names, cities) + _offers(db, names, cities) + _scouting(db)
+        entries = (_past(db) + _orders(db) + _moves(db, names, cities) + _offers(db, names, cities) + _scouting(db)
                    + _briefings(db) + _answers(db))
     finally:
         db.close()
@@ -187,8 +204,7 @@ def recall(db_file: Path | None = None, positions=(), players=(), limit: int = R
     everything about the given positions or players; then the most recent of the rest, up to
     `limit` entries in all (the decisions always come, even past the limit)."""
     entries = [e for e in timeline(db_file) if since_week is None or e["week"] >= since_week]
-    keep = {i for i, e in enumerate(entries) if e["kind"] in DECISIONS or e["kind"] == "offer_to_us"
-            and e["owner_words"]}
+    keep = {i for i, e in enumerate(entries) if kept(e)}
     keep |= {i for i, e in enumerate(entries) if _about(e, positions, players)}
     for i in reversed(range(len(entries))):
         if len(keep) >= limit:
@@ -206,22 +222,22 @@ def text(entries: list[dict], week: int | None = None) -> str:
     events = [e for e in entries if e["kind"] != "answer"]
     asked = [e for e in entries if e["kind"] == "answer"]
     out = [head, "(In these notes \"You\" is the owner and \"I\" is you, the GM.)"]
-    out += [f"- Week {e['week']}: {e['text']}" for e in events]
+    out += [f"- {_when(e)}: {e['text']}" for e in events]
     if asked:
         out.append("The owner's questions to you, oldest first (the last is the most recent):")
-        out += [f"- Week {e['week']}: {e['text']}" for e in asked]
+        out += [f"- {_when(e)}: {e['text']}" for e in asked]
     return "\n".join(out)
 
 
 def about_player(player_id: str, entries: list[dict]) -> list[str]:
     """The lines about one player, for the scouts."""
-    return [f"Week {e['week']}: {e['text']}" for e in entries if player_id in e["players"]]
+    return [f"{_when(e)}: {e['text']}" for e in entries if player_id in e["players"]]
 
 
 def since_last_week(week: int, db_file: Path | None = None) -> list[str]:
     """What was decided, traded, offered and scouted last week and so far this week, for the briefing."""
     return [f"Week {e['week']}: {e['text']}" for e in timeline(db_file)
-            if e["week"] >= week - 1 and e["kind"] not in ("briefing", "answer", "proposed")]
+            if e["week"] >= max(1, week - 1) and e["kind"] not in ("briefing", "answer", "proposed")]
 
 
 def vetoed(team_id: str, we_send: list[str], we_get: list[str], db_file: Path | None = None) -> dict | None:

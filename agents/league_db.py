@@ -49,7 +49,11 @@ DB_FILE = DEFAULT_DB_FILE  # the database the tools use; a loaded game points th
 # 8: task G6 leaves the playoffs out of the standings.
 # 9: task 4.1 adds the scouting team's reports.
 # 10: task 4.2 keeps the GM's answers to the owner's questions, for its memory.
-SCHEMA_VERSION = 10
+# 11: task 5.1 keeps Coaching's game plan for each of our games.
+# 12: task 6.1 keeps the rivals' memory of us, and 6.3 the owner's achievements.
+# 13: task 6.5 keeps each finished season, for playing on.
+# 14: task 7.2 adds the free agents.
+SCHEMA_VERSION = 14
 
 # The season seed for data/league.db. A new game picks its own (agents/saves.py).
 DEFAULT_SEASON_SEED = 2026
@@ -288,6 +292,70 @@ CREATE TABLE IF NOT EXISTS gm_answers (
 );
 """
 
+GAME_PLAN_SCHEMA = """
+-- Coaching's game plan for our game each week (task 5.1, agents/gameday.py), written
+-- once from plain Python's matchup facts and kept, like the briefing.
+CREATE TABLE IF NOT EXISTS game_plans (
+    week    INTEGER PRIMARY KEY,
+    plan    TEXT NOT NULL,                              -- JSON: headline, paragraphs, keys
+    written TEXT NOT NULL,                              -- when, in UTC
+    cost    REAL                                        -- what the model calls cost, in $
+);
+"""
+
+RIVAL_SCHEMA = """
+-- What each rival front office remembers about dealing with us (task 6.1, agents/rivals.py):
+-- a trade done, a lowball offer, an offer we turned down, talks it walked away from.
+-- The sum of `goodwill` is the relationship, and it moves the rival's asking price.
+CREATE TABLE IF NOT EXISTS rival_memory (
+    id          INTEGER PRIMARY KEY,
+    week        INTEGER NOT NULL,
+    team_id     TEXT NOT NULL REFERENCES teams(id),
+    kind        TEXT NOT NULL,                          -- trade, lowball, turned_down, walked_away
+    goodwill    REAL NOT NULL,                          -- + warmer, - colder
+    text        TEXT NOT NULL,                          -- what the rival remembers, in its words
+    proposal_id INTEGER
+);
+
+-- Achievements the owner has earned this season (task 6.3, agents/achievements.py).
+CREATE TABLE IF NOT EXISTS achievements (
+    id      TEXT PRIMARY KEY,
+    week    INTEGER NOT NULL,                           -- the week it was earned
+    detail  TEXT NOT NULL DEFAULT ''                    -- how, in a few words
+);
+"""
+
+SEASONS_SCHEMA = """
+-- Each finished season (task 6.5, agents/offseason.py). Its games are cleared for the next
+-- one, so this keeps how it went, what the front office still remembers of it, and the
+-- offseason after it. The season being played is number COUNT(*) + 1.
+CREATE TABLE IF NOT EXISTS seasons (
+    season    INTEGER PRIMARY KEY,
+    seed      INTEGER NOT NULL,                         -- its season seed
+    summary   TEXT NOT NULL,                            -- JSON: the season summary (G6)
+    memory    TEXT NOT NULL,                            -- JSON: the owner's decisions and the trades made (4.2)
+    offseason TEXT NOT NULL                             -- JSON: who left, who re-signed, who was drafted
+);
+"""
+
+FREE_AGENT_SCHEMA = """
+-- Players no team has under contract (task 7.2, agents/free_agency.py). A signed one keeps
+-- his row, with who signed him and when, for the news.
+CREATE TABLE IF NOT EXISTS free_agents (
+    id           TEXT PRIMARY KEY,
+    name         TEXT NOT NULL,
+    position     TEXT NOT NULL REFERENCES positions(position),
+    age          INTEGER NOT NULL,
+    overall      INTEGER NOT NULL,
+    ratings      TEXT NOT NULL,                         -- JSON
+    ask          REAL NOT NULL,                         -- salary he signs for, $M a year
+    years        INTEGER NOT NULL,
+    last_team_id TEXT REFERENCES teams(id),
+    signed_by    TEXT REFERENCES teams(id),
+    signed_week  INTEGER
+);
+"""
+
 INJURY_SCHEMA = """
 -- Injuries and the depth chart (task 3.2).
 CREATE TABLE IF NOT EXISTS injuries (
@@ -317,7 +385,8 @@ CREATE TABLE IF NOT EXISTS depth_chart (
 # the Trade Desk's table too, and the step from 6 adds injuries whichever way it came.
 MIGRATIONS = {1: GAME_LOG_SCHEMA, 2: LIVE_SCHEMA, 3: BRIEFING_SCHEMA, 4: TRADE_DESK_SCHEMA,
               5: TRADE_DESK_SCHEMA + ORDERS_SCHEMA, 6: INJURY_SCHEMA, 7: PLAYOFF_SCHEMA, 8: SCOUTING_SCHEMA,
-              9: MEMORY_SCHEMA}
+              9: MEMORY_SCHEMA, 10: GAME_PLAN_SCHEMA, 11: RIVAL_SCHEMA,
+              12: SEASONS_SCHEMA, 13: FREE_AGENT_SCHEMA}
 
 # The MCP server runs tool calls in parallel threads; only one may build a missing database.
 _build_lock = threading.Lock()
@@ -328,31 +397,40 @@ class OutdatedDatabase(Exception):
 
 
 def build(db_file: Path | None = None, seed_file: Path | None = None, season_seed: int | None = None,
-          league: str | None = None) -> None:
+          league: str | None = None, difficulty: str = "normal", team_name: tuple[str, str] | None = None) -> None:
     """Create the database from the seed, at week 1 with a fresh schedule, replacing
     any database already there. `league` picks the seed from LEAGUES (default: the
-    generated league)."""
+    generated league); `difficulty` is easy, normal or hard (task 4.5); `team_name`, a
+    (city, nickname), renames our team (task 7.6)."""
+    from agents import difficulty as levels
+    from agents import free_agency  # free_agency imports this module
     from agents.season import make_schedule  # season imports this module
 
 
     # Paths are read at call time, so tests can point DB_FILE at a scratch database.
     if league is not None and league not in SEED_FILES:
         raise ValueError(f"Unknown league {league!r}. Valid: {list(SEED_FILES)}")
+    levels.check(difficulty)
     db_file = db_file or DB_FILE
     seed_file = seed_file or (SEED_FILES[league] if league else SEED_FILE)
     if not seed_file.exists():
         raise FileNotFoundError(f"{seed_file} not found. Run: python data/generate_league.py")
     seed = json.loads(seed_file.read_text())
+    if team_name:  # 7.6: our team's own name (its id stays, so saves and tools don't change)
+        city, name = check_team_name(*team_name, seed["teams"], seed["our_team"])
+        seed["teams"] = [{**t, "city": city, "name": name} if t["id"] == seed["our_team"] else t for t in seed["teams"]]
 
     # Build beside the real file and swap it in at the end, so nobody reads a half-built league.
     tmp_file = db_file.with_name(db_file.name + ".tmp")
     tmp_file.unlink(missing_ok=True)
     with sqlite3.connect(tmp_file) as db:
         db.executescript(SCHEMA + STANDINGS_VIEW + GAME_LOG_SCHEMA + LIVE_SCHEMA + BRIEFING_SCHEMA + TRADE_DESK_SCHEMA + ORDERS_SCHEMA
-                         + INJURY_SCHEMA + SCOUTING_SCHEMA + MEMORY_SCHEMA)
+                         + INJURY_SCHEMA + SCOUTING_SCHEMA + MEMORY_SCHEMA
+                         + GAME_PLAN_SCHEMA + RIVAL_SCHEMA + SEASONS_SCHEMA + FREE_AGENT_SCHEMA)
         db.executemany("INSERT INTO settings VALUES (?, ?)",
                        [("sport", json.dumps(seed["sport"])), ("our_team", json.dumps(seed["our_team"])),
-                        ("league", json.dumps(seed.get("league", "generated")))])
+                        ("league", json.dumps(seed.get("league", "generated"))),
+                        ("difficulty", json.dumps(difficulty))])
         rules = {k: v for k, v in seed["rules"].items() if k != "starters_per_position"}
         db.executemany("INSERT INTO rules VALUES (?, ?)", [(k, json.dumps(v)) for k, v in rules.items()])
         db.executemany("INSERT INTO positions VALUES (?, ?, ?)",
@@ -369,6 +447,7 @@ def build(db_file: Path | None = None, seed_file: Path | None = None, season_see
                    (season_seed, datetime.now(timezone.utc).isoformat(timespec="seconds")))
         schedule = make_schedule([t["id"] for t in seed["teams"]], seed["rules"]["season_games"], season_seed)
         db.executemany("INSERT INTO games (week, home_team_id, away_team_id) VALUES (?, ?, ?)", schedule)
+        free_agency.add(db, free_agency.starting_pool(seed["players"], season_seed))
         db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
     db.close()
     os.replace(tmp_file, db_file)
@@ -437,7 +516,55 @@ def load_league(db_file: Path | None = None) -> dict:
         db.close()
 
     return {"sport": settings["sport"], "our_team": settings["our_team"], "rules": rules,
-            "teams": teams, "players": players}
+            "teams": teams, "players": players,
+            "difficulty": settings.get("difficulty", "normal")}  # 4.5; a save from before it is normal
+
+
+def setting(db: sqlite3.Connection, key: str, default):
+    """One value from the settings table, or `default` for a database made before it existed."""
+    row = db.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
+    return json.loads(row[0]) if row else default
+
+
+def difficulty(db_file: Path | None = None) -> str:
+    """The save's difficulty: easy, normal or hard (task 4.5). A save from before 4.5 is normal."""
+    db = connect(db_file)
+    try:
+        return setting(db, "difficulty", "normal")
+    finally:
+        db.close()
+
+
+DEFAULT_NAME = "Harbor City Herons"  # what the agents' prompts say; named() swaps in the save's
+NAME_MAX = 24
+
+
+def check_team_name(city: str, name: str, teams: list[dict], our_team: str) -> tuple[str, str]:
+    """7.6: a new city and nickname for our team, tidied, or ValueError saying what's wrong."""
+    city, name = " ".join(city.split()), " ".join(name.split())
+    if not city or not name:
+        raise ValueError("Give the team both a city and a nickname.")
+    if len(city) > NAME_MAX or len(name) > NAME_MAX:
+        raise ValueError(f"Keep the city and the nickname to {NAME_MAX} characters each.")
+    if name.lower() in {t["name"].lower() for t in teams if t["id"] != our_team}:
+        raise ValueError(f"The {name} are already in the league: pick another nickname.")
+    return city, name
+
+
+def our_name(db_file: Path | None = None) -> tuple[str, str]:
+    """Our team's city and nickname."""
+    db = connect(db_file)
+    try:
+        row = db.execute("SELECT city, name FROM teams WHERE id = ?", (setting(db, "our_team", "HAR"),)).fetchone()
+    finally:
+        db.close()
+    return row["city"], row["name"]
+
+
+def named(texts: list[str], db_file: Path | None = None) -> list[str]:
+    """Agent instructions with our team's own name in place of the default one (7.6)."""
+    city, name = our_name(db_file)
+    return [t.replace(DEFAULT_NAME, f"{city} {name}").replace("Herons", name) for t in texts]
 
 
 def league_kind(db_file: Path | None = None) -> str:

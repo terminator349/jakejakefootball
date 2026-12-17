@@ -10,8 +10,9 @@ know, before it proposes, whether the other side will take it.
             + UNIT_VALUE x points the units move    (the simulator's units, 25-99; tackling isn't used by any play)
 
 A team accepts a trade that scores at least its margin. The margin is how
-much a team wants to win a trade; difficulty (task 4.5) will set it, and
-"normal" is the default until then. Plain Python, no model.
+much a team wants to win a trade; the save's difficulty (task 4.5,
+agents/difficulty.py) sets it for the rivals, and the Herons always use
+normal's. Plain Python, no model.
 """
 
 SALARY_WEIGHT = 0.5

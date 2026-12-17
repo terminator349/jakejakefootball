@@ -15,7 +15,7 @@ from agents.tools import get_roster, list_teams
 
 def test_database_holds_exactly_the_seed(scratch_db):
     seed = json.loads(league_db.SEED_FILE.read_text())
-    assert league_db.load_league() == seed
+    assert league_db.load_league() == {**seed, "difficulty": "normal"}  # the save adds its difficulty (4.5)
 
 
 def test_rosters_and_contracts_are_tables(scratch_db):
@@ -135,7 +135,7 @@ def test_either_branchs_version_5_saves_come_up_to_date(tmp_path, dropped):
     league_db.connect(path).close()
     with sqlite3.connect(path) as db:
         tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
-        assert db.execute("PRAGMA user_version").fetchone()[0] == league_db.SCHEMA_VERSION == 10
+        assert db.execute("PRAGMA user_version").fetchone()[0] == league_db.SCHEMA_VERSION == 14
     db.close()
     assert {"trade_proposals", "orders", "gm_proposals", "injuries", "depth_chart", "scouting_reports",
             "gm_answers"} <= tables

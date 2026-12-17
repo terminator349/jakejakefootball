@@ -179,7 +179,7 @@ def style_problems(briefing: Briefing) -> list[str]:
 
 def build_briefing_agent(debug: bool = False) -> Agent:
     """The GM writing the briefing. No tools: the facts come in the message."""
-    return Agent(name="General Manager", model=specialist_model(), instructions=INSTRUCTIONS,
+    return Agent(name="General Manager", model=specialist_model(), instructions=league_db.named(INSTRUCTIONS),
                  output_schema=Briefing, debug_mode=debug)
 
 

@@ -30,6 +30,7 @@ check_coaching.py entry point (Coaching agent)
 check_medical.py  entry point (Medical agent)
 ask_gm.py         entry point (the GM and its specialists)
 draft_day.py      entry point (draft simulator)
+season_check.py   plays a whole season with the agents on and reports what it cost (5.1)
 ```
 
 ## Setup (0.1)
@@ -53,13 +54,16 @@ giving orders need `OPENROUTER_API_KEY` in `.env`; without it, the rival GMs
 answer by the rules alone. The other agents join the game as they are built.
 
 1. **Start a game.** Give it a name (and a seed if you want a season you can
-   repeat), and pick the generated league or **Real 2025 players** (4.4, below). Each game is its own save in `saves/`, saved as you play. Continue
+   repeat), pick the generated league or **Real 2025 players** (4.4, below),
+   and a difficulty: easy, normal or hard (4.5, below). Each game is its own save in `saves/`, saved as you play. Continue
    or load a game from the same screen.
 2. **Each week** shows the matchup, both records, and **your GM's briefing**
    (G3, below): our record and standing, last week's result and standouts, the
    other results, our biggest weakness and who plays there, the cap, the trade
    deadline and this week's opponent. Without a key, or while the GM writes it,
-   plain notes read from the league stand in. **Ask the front office** puts any question to your GM, who asks Analytics,
+   plain notes read from the league stand in. Under it, **the coach's game
+   plan** for this week's opponent (5.1, below): what to lean on, what to watch
+   for and who is out. **Ask the front office** puts any question to your GM, who asks Analytics,
    Cap & Contracts, Scouting, Coaching or Medical and answers you with a recommendation, the numbers
    behind it and what each specialist said (1.4, below). **Give an order**
    ("Upgrade safety. Stay under $5M a year."): your scouts find and grade the
@@ -112,6 +116,11 @@ Every snap hands you each call, except the ones a defensive call can't change
   too), plus punt, field goal (with its distance), kneel and spike.
 - **Defense**: five calls, each saying what it stops and what it's weak
   against, with their best matchups against us listed underneath.
+
+Each call comes with **the coach's suggestion** (5.1, below): the suggested
+button is marked *coach*, and a line above the buttons says why (on defense,
+for instance, the two plays they're most likely to call there, with their
+chances).
 
 Number keys 1 - 9 make a call. The screen shows the score, clock, timeouts, the
 ball and the first-down line, the plays since your last call and the drive
@@ -343,6 +352,16 @@ as an Agno `Team` in coordinate mode. The owner asks the GM; the GM decides
 which specialists the question needs, writes each a specific task, and
 combines their answers. It has no data tools of its own, so every number it
 gives comes from a specialist.
+
+The GM reaches each specialist over A2A, the open Agent2Agent protocol
+(`agents/a2a.py`). For each question, `a2a.link()` serves the specialists
+on a local A2A server (Agno's A2A interface on FastAPI, on a free port). The
+GM reads each one's agent card for its name and role, then sends each task
+as an A2A message and gets the answer back as an A2A task. The same applies
+one level down, from Scouting's director to its scouts. A2A carries only
+text, so the server keeps each specialist's own run (its structured report,
+tool calls and cost) and puts it back into the GM's run by run id. That way
+the bench and the cost check see the same detail as before.
 
 ```
 Owner -> GM -> Analytics        League Office: rosters, ratings, rankings
@@ -641,7 +660,7 @@ an offer to us                -> Offers to us, with our GM's read   Accept / Rej
 - **Every GM scores a trade the same way**, by what it does for its own team:
   `score = market value gained - 0.5 x salary taken on + 0.3 x unit points`
   (tackling left out: no play uses it). A team accepts at its margin (0.25 at
-  normal difficulty), counters a trade short by less than 6, and rejects the
+  normal difficulty; -0.5 on easy and 1.0 on hard, 4.5), counters a trade short by less than 6, and rejects the
   rest. The Trade Desk's `evaluate_trade` gives each side's **appraisal**, so
   every agent sees the same number.
 - **Plain Python sets the limits, the model answers within them.** Before a
@@ -813,8 +832,8 @@ order / deadline -> Scouting's report (graded targets, each with an offer) -> th
   `scouting` skill (`skills/scouting/`, with `grade.py`). A scout can grade
   below what the numbers allow, never above: an A or B needs an offer and a
   healthy player, and plain Python holds it to that.
-- **The director** is an Agno team in coordinate mode. It hands each
-  position to the scout who covers it and writes a short bottom line for the
+- **The director** is an Agno team in coordinate mode, reaching its scouts
+  over A2A (`agents/a2a.py`). It hands each position to the scout who covers it and writes a short bottom line for the
   GM. The report keeps only players plain Python found, with plain Python's
   numbers; if the scouts leave a position empty, or the run fails, the rules
   grade it instead.
@@ -952,6 +971,143 @@ pytest tests/test_real_league.py   # the league's shape, ratings, payrolls and b
 Done when: a new game can start with real players, rated from real stats, on
 the same rules and scale as the generated league.
 
+## 4.5: difficulty, easy, normal or hard
+
+**New game** now asks for a difficulty, kept in the save. It sets how shrewd the
+five rival front offices are; the Herons' own GM and play calling are the same
+at every level. The levels are in `agents/difficulty.py`.
+
+```
+                      easy                       normal              hard
+a rival accepts a     scoring -0.5 or more       +0.25 or more       +1.0 or more
+trade for itself
+rival play calling    leans into the matchups    as tuned in 3.1     attacks our weakest units
+(PLAY_CALLING)        that favour us (-0.5)      (1.0)               harder, reads our plays (2.5)
+```
+
+- **Trades.** A rival accepts a trade that scores at least its margin
+  (`agents/negotiation.py`, 2.2). The save's difficulty now sets that margin for
+  every rival, wherever a trade is judged: the Trade Desk's `evaluate_trade`,
+  rival GMs answering our offers, their counteroffers, their trades with each
+  other and their offers to us. Our own side always uses normal's 0.25. The
+  negotiation skill's `appraise.py` defaults to the loaded game's difficulty.
+- **Play calling.** Each lineup has a `play_calling` strength (1.0 for the
+  Herons). A rival's offense leans toward plays that attack our weakest units by
+  that much more (or, on easy, less: toward our strengths), and its defense reads
+  which plays our offense favours in that situation and calls against them
+  (`DEFENSE_READ`). At 1.0 neither changes, so **normal is exactly the game
+  before 4.5**: the same seed plays the same season.
+- **Measured** on 1,000 games of the Herons against the rivals (generated league,
+  week 1 rosters): the Herons win 38% on easy, 30% on normal and 24% on hard,
+  scoring about 20 points a game each time but allowing 24.2, 26.7 and 28.6.
+- **In the game**, the save list and the header say *easy* or *hard* (nothing
+  for normal). A save from before 4.5 plays at normal.
+
+```powershell
+pytest tests/test_difficulty.py   # the save, the rivals' margins, rival play calling, the title screen
+```
+
+Done when: New game offers easy, normal and hard, the save keeps it, and the
+rivals bargain and call plays to match.
+
+## 5.1: game-day coaching, the scripted season and what a season costs
+
+**Coaching on game day** (`agents/gameday.py`). Two parts, split the usual way:
+
+- **The suggested call** is plain Python from the simulator's own numbers, so it
+  needs no key and costs nothing. On offense it takes the clear situations
+  first (kneel, spike, a field goal at the end of a half, punt or field goal on
+  4th down unless we're trailing late or it's 4th and 1 past their 35), and
+  otherwise the play the simulator's play caller rates highest here, which
+  already leans toward our best matchups. On defense it reads what their
+  offense is likely to call in this situation and picks the call that holds
+  their expected matchup lowest. **Measured** over 600 seeded games each way
+  (the Herons against their 17 opponents): following the coach on every snap
+  wins 39.0% of games, against 27.5% for the computer's own calls, scoring
+  20.0 points a game and allowing 23.0 (19.5 and 26.8). Our first offensive
+  rule, which chased the single best matchup number, scored about 4 points a
+  game less; measuring it is how we found out.
+- **The game plan** is written by the head coach (an agent named Coaching, no
+  tools) from facts the code gathers: our matchups and theirs, their play
+  calling so far (by situation), the best defensive call against them and who
+  is out on each side. The same number check as the briefing sends back any
+  number that isn't in the facts, and the memo style check applies. It is
+  written once per week and kept in the save (`game_plans`, schema version 11);
+  without a key the week screen shows the coach's notes instead.
+
+**The scripted season** (`agents/playthrough.py`, `tests/test_integration.py`).
+A scripted owner plays a whole season through the game's own web API, the same
+calls the page makes: a new game, every rival offer answered, a game called on
+every snap with the coach (week 4) and one at key moments (week 5), the trade
+deadline worked in week 7 (one move approved, one vetoed with a note, a
+counteroffer accepted), a save, quit and reload after week 10, and the playoffs
+to the season summary. With the model on it also asks the front office a
+question in week 2 and gives an order in week 3 ("Upgrade safety. Stay under
+$5M a year."). After every week it checks the league: every
+team under the cap, every roster between 46 and 53, the same 288 players (none
+invented, none lost), and standings that match the results. The tests also
+check that the summary agrees with the move log, that the same seed and owner
+give the same season, that the checks catch a broken league, and that an
+illegal trade is refused and changes nothing. They need no key.
+
+```powershell
+pytest tests/test_integration.py tests/test_gameday.py
+```
+
+**What a season costs** (`season_check.py`, `agents/costs.py`). The same owner
+plays a season with the agents on. Every model call is counted at the OpenAI
+client and grouped by who made it; the totals are checked against the costs the
+save keeps and against OpenRouter's own figure for the key.
+
+```powershell
+python season_check.py                    # seed 11, saved as saves/season-check.db
+python season_check.py --no-model         # the same owner by the rules alone (free)
+python season_check.py --name demo-backup --transcript "private/Backup season.md" --json private/season_check.json
+```
+
+**Measured** on Dec 1, 2026 (seed 11, generated league, normal; DeepSeek through
+OpenRouter): one whole season, playoffs included, took 90 model calls and cost
+**$0.105**, about **$0.006 a week**. It played in 18 minutes, most of it waiting
+on the model. The Herons went 10-7, 2nd of 6, and lost the semifinal to Summit.
+
+```
+Who                             Calls  Input tok  Output tok  Cost $
+Coaching game plan                 18     23,465      63,721  0.0331
+GM answers (and specialists)       31    141,038      49,109  0.0299
+GM briefing                        17     27,486      43,460  0.0217
+GM orders (Scouting + search)      11     53,859      21,272  0.0125
+GM deadline (Scouting + search)    12     88,563      13,686  0.0072
+Rival GM answers                    1        588       1,820  0.0009
+Total                              90    334,999     193,068  0.1054
+```
+
+The three counts agree: the meter $0.1054, OpenRouter's figure for the key
+$0.1048, and the save's own record $0.1044 (it doesn't keep the rival GM's
+reply). Coaching's game-day advice is the biggest single item, a third of the
+season, because its plan is written every week, playoffs too; its suggested
+calls cost nothing. The one question to the front office was the priciest
+single request: 31 calls and $0.03, as the GM and its specialists read a lot of
+league data.
+
+Done when: a scripted season plays from new game to the summary with every
+check passing, and one season's cost is measured, game-day advice included.
+
+## 5.2: the demo, the backup and the slides
+
+- **The demo** is a live game: week 1 with the briefing, the coach's plan and a
+  question to the front office, a game called with the coach, the trade
+  deadline from a save at week 7 (`saves/demo-deadline.db`, seed 11), and the
+  season summary. The script, with who speaks when and what to do if
+  something fails, is `private/Demo Script.md`.
+- **The backup** is a whole season played with the agents on
+  (`saves/demo-backup.db`, made by the season check above): load it in the
+  game for any week's results, box scores and replays, or read it week by week
+  in `private/Backup season.md`. The demo script says how to record it as a
+  video.
+- **The slides** are a Claude Slides deck (eleven slides with speaker notes):
+  the game, the org chart, the design rule, one week, the live demo, the coach,
+  testing, cost and what we learned.
+
 ## 3.2: Coaching and Medical agents (built ahead of schedule)
 
 Two more specialists, following the same pattern as Cap & Contracts: `agents/coaching.py`
@@ -964,8 +1120,9 @@ Contracts before 1.4.
 
 Done Nov 24: both are now members of the GM's Team (see 1.4 below) - the owner
 can ask the GM about an injury or who starts, and it delegates to Medical or
-Coaching like any other specialist. Call It (G8) still doesn't ask Coaching for
-a suggested call during a live game; that remains open.
+Coaching like any other specialist. Coaching's voice joined game day in 5.1
+(below): a weekly game plan and a suggested call in Call It, written from plain
+Python's matchup numbers rather than this agent's tool loop.
 
 The 3.1 simulator now rolls injuries: a small, independent chance (its own random
 stream, so the 3.1 tuning and G8's clock management are unaffected) that the player

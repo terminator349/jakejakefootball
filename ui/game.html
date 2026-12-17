@@ -5,116 +5,135 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Front Office</title>
 <link rel="stylesheet" href="/static/common.css">
+<script>/* 6.4: the theme before the first paint; dark unless the player chose light */
+try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "dark"; }
+catch (e) { document.documentElement.dataset.theme = "dark"; }</script>
 <style>
-.brand { font-size: 18px; margin: 0; }
+.brand { font: 500 20px var(--score); text-transform: uppercase; margin: 0; }
 .teamline { color: var(--muted); font-size: 13px; }
-.teamline b { color: var(--ink); }
+.teamline b { color: var(--ink); font-weight: 500; }
 header .top .grow { flex: 1; }
-.title { max-width: 760px; margin: 40px auto; }
-.title .hero { padding: 28px 24px; }
-.title .hero h1 { font-size: 28px; margin: 0 0 6px; }
-.title .hero p { color: var(--muted); margin: 0 0 18px; max-width: 56ch; }
+.title { max-width: 760px; margin: 48px auto; }
+.title .hero { padding: 32px 24px; }
+.title .hero h1 { font: 500 40px/1.1 var(--score); text-transform: uppercase; margin: 0 0 8px; }
+.title .hero p { color: var(--muted); margin: 0 0 16px; max-width: 56ch; }
 .title form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .title form input[name=name] { flex: 1; min-width: 160px; }
 .title form input[name=seed] { width: 120px; }
-.savelist button.btn { width: 100%; text-align: left; display: flex; justify-content: space-between; gap: 10px; margin: 6px 0; padding: 10px 12px; }
-.savelist .meta { color: var(--muted); font-size: 12px; }
+.savelist button.btn { width: 100%; text-align: left; display: flex; justify-content: space-between; gap: 12px; margin: 8px 0; padding: 12px; }
+.savelist .meta { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .versus { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin: 12px 0 16px; }
-.versus .team { display: flex; flex-direction: column; gap: 2px; }
+.versus .team { display: flex; flex-direction: column; gap: 4px; }
 .versus .team.right { text-align: right; }
-.versus .team b { font-size: 24px; }
+.versus .team b { font: 500 32px/1 var(--score); }
 .versus .team .rec { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .versus .at { color: var(--muted); font-size: 13px; }
-.versus .ours b { color: var(--accent); }
-ul.notes { margin: 0; padding-left: 18px; } ul.notes li { margin: 5px 0; }
-.briefing h3 { font-size: 16px; margin: 2px 0 8px; }
+.versus .ours b { color: var(--us-ink); }
+ul.notes { margin: 0; padding-left: 20px; } ul.notes li { margin: 4px 0; }
+.briefing h3 { font-size: 16px; margin: 0 0 8px; }
 .briefing p { margin: 0 0 8px; }
 .briefing .watch { color: var(--muted); }
 details.notes-toggle { margin-top: 8px; font-size: 13px; }
 details.notes-toggle summary { cursor: pointer; color: var(--muted); }
-.ask-examples { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.ask-examples { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
 .ask-examples button { font-size: 12px; }
 .gm-answer { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-ul.orders { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
-ul.orders li { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
-.move { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
-.move.done { padding: 6px 10px; margin: 6px 0; }
-.move-head { margin-bottom: 6px; }
-.move p { margin: 6px 0; }
+ul.orders { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+ul.orders li { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; }
+.move { border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.move.done { padding: 8px 12px; margin: 8px 0; }
+.move-head { margin-bottom: 8px; }
+.move p { margin: 8px 0; }
 table.move-sides { width: 100%; border-collapse: collapse; font-size: 13px; }
-table.move-sides th { text-align: left; font-weight: 600; color: var(--muted); width: 70px; }
-table.move-sides td, table.move-sides th { padding: 3px 6px 3px 0; }
+table.move-sides th { text-align: left; font-weight: 500; color: var(--muted); width: 72px; }
+table.move-sides td, table.move-sides th { padding: 4px 8px 4px 0; }
 .warn-text { color: var(--warn); }
-ul.news { margin: 0 0 10px; padding-left: 18px; }
+ul.news { margin: 0 0 12px; padding-left: 20px; }
 .card.deadline { border-color: var(--warn); }
 p.reply { white-space: pre-line; }
-ul.scouted { list-style: none; padding: 0; margin: 6px 0 0; }
+ul.scouted { list-style: none; padding: 0; margin: 8px 0 0; }
 ul.orders ul.scouted li { border: 0; padding: 0; margin: 8px 0; display: block; }
-ul.memory { list-style: none; padding: 0; margin: 6px 0 0; }
-ul.memory li { margin: 6px 0; }
+ul.memory { list-style: none; padding: 0; margin: 8px 0 0; }
+ul.memory li { margin: 8px 0; }
 input.owner-note { flex: 1; min-width: 180px; }
 .bracket { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .bround h3 { margin: 4px 0 8px; }
-.bgame { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
-.bteam { display: grid; grid-template-columns: 22px 1fr auto; gap: 6px; padding: 2px 0; }
+.bgame { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; }
+.bteam { display: grid; grid-template-columns: 24px 1fr auto; gap: 8px; padding: 2px 0; font-variant-numeric: tabular-nums; }
 .bteam .seed { color: var(--muted); }
 .bteam.won { font-weight: 600; }
 .bteam.lost { color: var(--muted); }
 table.summary th { text-align: left; vertical-align: top; padding-right: 12px; white-space: nowrap; }
-ul.news li { margin: 3px 0; }
-.gm-answer .lead { font-size: 15px; margin: 6px 0 10px; }
-.gm-answer ul { margin: 4px 0 10px; padding-left: 18px; font-size: 13px; }
+ul.news li { margin: 4px 0; }
+.gm-answer .lead { font-size: 16px; line-height: 24px; margin: 8px 0 12px; }
+.gm-answer ul { margin: 4px 0 12px; padding-left: 20px; font-size: 13px; }
 .result-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .result-head .scoreline { margin: 0; }
-.games div { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
-.games div.ours { font-weight: 600; }
-.capbar { position: relative; height: 10px; border-radius: 5px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; min-width: 80px; }
-.capbar span { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
+.games div { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.games div.ours { color: var(--us-ink); font-weight: 500; }
+.capbar { position: relative; height: 8px; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; min-width: 80px; }
+.capbar span { position: absolute; left: 0; top: 0; bottom: 0; background: var(--muted); }
 .capbar.tight span { background: var(--warn); }
-.big { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 12px; }
-.kpis div { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.big { font: 500 28px/1.2 var(--score); font-variant-numeric: tabular-nums; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.kpis div { border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
 .kpis span { display: block; color: var(--muted); font-size: 12px; }
 .ratings { color: var(--muted); font-size: 12px; }
-tr.group td { background: var(--bg); font-weight: 600; font-size: 12px; color: var(--muted); }
+tr.group td { background: var(--bg); font-weight: 500; font-size: 12px; color: var(--muted); }
 .filters { display: flex; gap: 4px; flex-wrap: wrap; }
-.filters button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.filters button.on { background: var(--bg); border-color: var(--muted); color: var(--ink); font-weight: 500; }
 .orgchart { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.org-node { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; text-align: center; }
-.org-node b { display: block; }
+.org-node { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; text-align: center; }
+.org-node b { display: block; font-weight: 600; }
 .org-node .role { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
 .org-node ul.notes { text-align: left; font-size: 13px; margin-top: 8px; }
 .org-node.owner, .org-node.gm { max-width: 420px; }
-.org-link { width: 1px; height: 18px; background: var(--line); }
-.org-link.sm { height: 10px; align-self: center; }
-.org-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; width: 100%; margin-top: 4px; }
+.org-node.owner { border-color: var(--us); box-shadow: inset 0 2px 0 var(--us); }  /* orange is us, as everywhere */
+.org-link { width: 1px; height: 16px; background: var(--line); }
+.org-link.sm { height: 8px; align-self: center; }
+.org-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; width: 100%; margin-top: 4px; }
 .org-branch { display: flex; flex-direction: column; align-items: center; }
 .org-row.sub { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin-top: 0; }
-.org-row.sub .org-node { padding: 8px 10px; }
-.org-row.sub .org-node .role { font-size: 11px; }
-dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 0;
+.org-row.sub .org-node { padding: 8px 12px; }
+dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); padding: 0;
   width: min(1100px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
 dialog::backdrop { background: rgba(0,0,0,.45); }
 dialog .card { border: 0; }
-dialog .close { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 10px 16px;
+dialog .close { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 12px 20px;
   background: var(--panel); border-bottom: 1px solid var(--line); z-index: 2; }
-.link { background: none; border: 0; color: var(--accent); font: inherit; cursor: pointer; padding: 0; text-decoration: underline; }
-.situation { color: var(--muted); font-size: 13px; margin: 2px 0 6px; }
-.situation b { color: var(--ink); }
-.callgroup { font-size: 12px; color: var(--muted); margin: 12px 0 6px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
-.callgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.callbtn { display: flex; flex-direction: column; align-items: stretch; gap: 3px; text-align: left; padding: 8px 10px; }
-.callbtn .top { display: flex; align-items: center; gap: 6px; }
-.callbtn .lab { font-weight: 600; }
-.callbtn kbd { font: 10px var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; margin-left: auto; }
-.callbtn .hint { font-size: 11px; color: var(--muted); }
-.callbtn .edge { font: 600 11px var(--mono); margin-right: 4px; }
+.link { background: none; border: 0; color: var(--ink); font: inherit; cursor: pointer; padding: 0; text-decoration: underline; text-underline-offset: 2px; }
+.situation { color: var(--muted); font-size: 13px; margin: 4px 0 8px; }
+.situation b { color: var(--ink); font-weight: 500; }
+.callgroup { font-size: 12px; color: var(--muted); margin: 16px 0 8px; font-weight: 500; }
+.callgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: 8px; }
+.callbtn { display: flex; flex-direction: column; align-items: stretch; gap: 4px; text-align: left; padding: 8px 12px; }
+.callbtn .top { display: flex; align-items: flex-start; gap: 8px; flex-wrap: nowrap; }
+.callbtn .lab { font-weight: 500; min-width: 0; }
+.callbtn kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; margin-left: auto; }
+.callbtn .hint { font-size: 12px; color: var(--muted); }
+.callbtn .edge { font: 500 11px var(--mono); margin-right: 4px; }
 .edge.good { color: var(--good); } .edge.bad { color: var(--bad); } .edge.even { color: var(--muted); }
 .since { font-size: 13px; max-height: 240px; overflow: auto; }
-.since div { padding: 3px 0; border-bottom: 1px solid var(--line); }
+.since div { padding: 4px 0; border-bottom: 1px solid var(--line); }
 .since .td { color: var(--good); } .since .to { color: var(--bad); }
-.threats { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
-@media (max-width: 760px) { .versus .team b { font-size: 20px; } .title { margin: 16px auto; } }
+.threats { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+.callbtn.suggested { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.callbtn .coach-tag { font-size: 11px; font-weight: 500; color: var(--us-ink); }
+.coach { margin: 8px 0 4px; padding: 8px 12px; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; font-size: 13px; }
+.coach b { font-weight: 600; }
+.mood { font-weight: 500; }
+.mood.warm { color: var(--good); } .mood.cold { color: var(--bad); }
+.haggle { padding-top: 8px; border-top: 1px solid var(--line); }
+.haggle select { max-width: 240px; }
+.trophies { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.trophy { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; color: var(--muted); }
+.trophy b { display: block; font-weight: 600; }
+.trophy .how { margin: 4px 0 8px; font-size: 13px; }
+.trophy .when { margin: 0; font-size: 12px; font-variant-numeric: tabular-nums; }
+.trophy.won { color: var(--ink); border-color: var(--us); box-shadow: inset 0 2px 0 var(--us); }
+.trophy.won .when { color: var(--us-ink); }
+.plan ul.keys { margin: 4px 0 8px; padding-left: 20px; }
+@media (max-width: 760px) { .versus .team b { font-size: 24px; } .title { margin: 16px auto; } }
 </style>
 </head>
 <body>
@@ -124,6 +143,7 @@ dialog .close { position: sticky; top: 0; display: flex; justify-content: space-
     <span class="teamline" id="teamline"></span>
     <span class="grow"></span>
     <div class="chips" id="chips"></div>
+    <button class="btn sm" data-theme-toggle title="Switch between light and dark">Light mode</button>
     <button class="btn sm" id="quit" title="Everything is saved as you play">Save &amp; quit</button>
   </div>
   <nav id="tabs">
@@ -132,7 +152,11 @@ dialog .close { position: sticky; top: 0; display: flex; justify-content: space-
     <button data-tab="standings">Standings</button>
     <button data-tab="schedule">Schedule</button>
     <button data-tab="cap">Cap</button>
+    <button data-tab="free-agents">Free agents</button>
     <button data-tab="org">Org chart</button>
+    <button data-tab="achievements">Achievements</button>
+    <button data-tab="rivals">Rivals</button>
+    <button data-tab="history">History</button>
   </nav>
 </header>
 
@@ -140,7 +164,7 @@ dialog .close { position: sticky; top: 0; display: flex; justify-content: space-
   <section id="title" class="title" hidden>
     <div class="card hero">
       <h1>Front Office</h1>
-      <p>You own the Harbor City Herons. Get them through a 17-game season against five rival front offices without ever going over the $255M hard cap.</p>
+      <p>You own the Harbor City Herons, or whatever you call them. Get them through a 17-game season against five rival front offices without ever going over the $255M hard cap.</p>
       <div id="continue"></div>
     </div>
     <div class="card" style="margin-top:16px">
@@ -152,16 +176,25 @@ dialog .close { position: sticky; top: 0; display: flex; justify-content: space-
           <option value="generated">Generated league</option>
           <option value="real">Real 2025 players</option>
         </select>
+        <select name="difficulty" title="How shrewd the rival front offices are: their trades and their play calling">
+          <option value="easy">Easy</option>
+          <option value="normal" selected>Normal</option>
+          <option value="hard">Hard</option>
+        </select>
+        <input name="city" placeholder="City (Harbor City)" maxlength="24" title="Rename your team: city and nickname, or leave both blank">
+        <input name="nickname" placeholder="Nickname (Herons)" maxlength="24" title="Rename your team: city and nickname, or leave both blank">
         <button class="btn primary">Start</button>
       </form>
       <p class="note">Each game is its own save in <code>saves/</code>. It saves as you play.
-        <b>Real 2025 players</b> fills the six teams with real NFL players, rated from their 2025 stats (nflverse).</p>
+        <b>Real 2025 players</b> fills the six teams with real NFL players, rated from their 2025 stats (nflverse).
+        <b>City</b> and <b>Nickname</b> rename the Herons for this game; your front office uses the new name too.
+        <b>Difficulty</b> sets how hard rival GMs bargain and how well rival teams call plays: on hard they attack your weak spots and read your plays.</p>
     </div>
     <div class="card" style="margin-top:16px">
       <h2>Load a game</h2>
       <div class="savelist" id="saves"></div>
     </div>
-    <p class="note" style="text-align:center"><a href="/bench">Test bench</a></p>
+    <p class="note" style="text-align:center"><a href="/bench">Test bench</a> · <button class="btn sm" data-theme-toggle title="Switch between light and dark">Light mode</button></p>
   </section>
 
   <section class="tab on" id="tab-week"></section>
@@ -175,7 +208,11 @@ dialog .close { position: sticky; top: 0; display: flex; justify-content: space-
   <section class="tab" id="tab-standings"><div class="card"><h2>Standings <span class="sub" id="standings-sub"></span></h2><div id="standings"></div></div></section>
   <section class="tab" id="tab-schedule"><div class="card"><h2>Our schedule <span class="sub">17 games · trade deadline after week 9</span></h2><div id="schedule"></div></div></section>
   <section class="tab" id="tab-cap"><div id="cap"></div></section>
+  <section class="tab" id="tab-free-agents"><div class="card"><h2>Free agents <span class="sub" id="fa-sub"></span></h2><div class="row" id="fa-pos"></div><div id="fa"></div></div></section>
   <section class="tab" id="tab-org"><div class="card"><h2>Front office <span class="sub">who reports to whom, and what each one did this week</span></h2><div id="org"></div></div></section>
+  <section class="tab" id="tab-achievements"><div class="card"><h2>Achievements <span class="sub" id="achievements-sub"></span></h2><div id="achievements"></div></div></section>
+  <section class="tab" id="tab-rivals"></section>
+  <section class="tab" id="tab-history"></section>
 </main>
 
 <dialog id="viewer"><div class="close"><b id="viewer-title"></b><button class="btn sm" id="viewer-close">Close</button></div>
@@ -200,6 +237,7 @@ async function refresh() {
     $("#title").hidden = true; $("#head").hidden = false;
     $$(".tab").forEach(t => t.style.removeProperty("display"));
     header();
+    for (const title of H.achievements?.new || []) toast(`Achievement earned: ${title}`);
     await renderTab(currentTab());
   } catch (e) { fail(e); }
 }
@@ -210,7 +248,7 @@ async function showTitle() {
   $$(".tab").forEach(t => t.style.display = "none");
   const { saves } = await call("/api/saves");
   const ok = saves.filter(s => !s.outdated);
-  const line = s => `<span>${esc(s.name)}</span><span class="meta">${s.week > 17 ? "season over" : "week " + s.week} · ${s.team_id} ${recordOf(s)}${s.league === "real" ? " · real players" : ""}</span>`;
+  const line = s => `<span>${esc(s.name)}</span><span class="meta">${s.week > 17 ? "season over" : "week " + s.week} · ${s.team_id} ${recordOf(s)}${s.league === "real" ? " · real players" : ""}${s.difficulty && s.difficulty !== "normal" ? " · " + s.difficulty : ""}</span>`;
   $("#continue").innerHTML = ok.length ? `<button class="btn primary" data-load="${esc(ok[0].name)}">Continue: ${esc(ok[0].name)}</button>
       <span class="note">&nbsp;${ok[0].week > 19 ? "season over" : ok[0].week > 17 ? "playoffs" : "week " + ok[0].week}, ${recordOf(ok[0])}</span>`
     : `<p class="note">No saved games yet. Start one below.</p>`;
@@ -221,8 +259,9 @@ async function showTitle() {
 }
 function header() {
   const t = H.team, played = t.wins + t.losses + t.ties > 0;
-  $("#teamline").innerHTML = `<b>${esc(t.city)} ${esc(t.name)}</b> · ${t.record}${played ? ` · ${nth(t.rank)} of ${t.teams}` : ""} · save <b>${esc(H.save)}</b>${H.league === "real" ? " · real 2025 players" : ""}`;
+  $("#teamline").innerHTML = `<b>${esc(t.city)} ${esc(t.name)}</b> · ${t.record}${played ? ` · ${nth(t.rank)} of ${t.teams}` : ""} · save <b>${esc(H.save)}</b>${H.league === "real" ? " · real 2025 players" : ""}${H.difficulty && H.difficulty !== "normal" ? " · " + H.difficulty : ""}`;
   $("#chips").innerHTML = `
+    ${H.season_number > 1 ? `<span class="chip">Season <b>${H.season_number}</b></span>` : ""}
     <span class="chip">${H.season_over ? "<b>Season over</b>" : H.playoff_round ? `Playoffs: <b>${H.playoff_round.toLowerCase()}</b>` : `Week <b>${H.week}</b> of ${H.season_games}`}</span>
     <span class="chip">Cap space <b>$${t.cap_space.toFixed(1)}M</b></span>
     <span class="chip ${H.deadline_passed ? "no" : ""}">${H.deadline_passed ? "Trade deadline passed" : `Deadline: week <b>${H.trade_deadline_week}</b>`}</span>`;
@@ -234,7 +273,11 @@ async function renderTab(tab) {
   if (tab === "standings") return standingsView();
   if (tab === "schedule") return scheduleView();
   if (tab === "cap") return capView();
+  if (tab === "free-agents") return freeAgentsView();
   if (tab === "org") return orgChartView();
+  if (tab === "achievements") return achievementsView();
+  if (tab === "rivals") return rivalsView();
+  if (tab === "history") return historyView();
 }
 
 // ---- This week ---------------------------------------------------------------
@@ -278,6 +321,38 @@ async function writeBriefing(force = false) {
   }
 }
 
+// ---- Coaching's game plan (5.1) ---------------------------------------------------
+// Written once a week from plain Python's matchup facts and kept in the save, like the
+// briefing; the plain notes stand in while it's written, without a key, or if it didn't check.
+const plan = { week: null, writing: false, failed: null };
+function gamePlanCard() {
+  const p = H.game_plan, notes = `<ul class="notes">${(H.game_notes || []).map(n => `<li>${esc(n)}</li>`).join("")}</ul>`;
+  if (!p && !H.game_notes?.length) return "";
+  if (p) return `<div class="card briefing plan"><h2>Coach's game plan <span class="sub">week ${p.week}</span></h2>
+    <h3>${esc(p.headline)}</h3>${p.paragraphs.map(t => `<p>${esc(t)}</p>`).join("")}
+    <b>Keys to the game</b><ul class="keys">${p.keys.map(k => `<li>${esc(k)}</li>`).join("")}</ul>
+    <p class="note">Every number in it is checked against the simulator's matchups and their play log. In <b>Call it</b>, the coach suggests each call too.</p>
+    <details class="notes-toggle"><summary>The matchup notes behind it</summary>${notes}</details></div>`;
+  let status;
+  if (!H.api_key_set) status = "The coach's written plan needs OPENROUTER_API_KEY in .env. The matchup notes:";
+  else if (plan.failed && plan.week === H.week) status = `${esc(plan.failed)} <button class="link" data-act="plan-retry">Try again</button>`;
+  else status = `<span class="spin"></span> The coach is writing this week's game plan. The matchup notes, meanwhile:`;
+  return `<div class="card plan"><h2>Coach's game plan <span class="sub">week ${H.week}</span></h2><p class="note">${status}</p>${notes}</div>`;
+}
+async function writeGamePlan(force = false) {
+  if (!H.api_key_set || H.game_plan || !H.game_notes?.length || plan.writing || (plan.week === H.week && !force)) return;
+  Object.assign(plan, { week: H.week, writing: true, failed: null });
+  const week = H.week;
+  try {
+    const p = await call("/api/hub/gameplan", {});
+    if (H && H.week === week) H.game_plan = p;
+  } catch (e) { plan.failed = e?.error || String(e); }
+  finally {
+    plan.writing = false;
+    if (H && H.week === week && currentTab() === "week" && !gameDay && !live && !H.week_played) await weekView();
+  }
+}
+
 // ---- Ask the front office (1.4): the owner asks the GM, the GM asks its specialists ----
 const ASK_EXAMPLES = [
   "Where is our roster weakest, and can we afford a player who fixes it?",
@@ -306,7 +381,7 @@ function askAnswer(r) {
   return `<div class="gm-answer">${head}<p class="lead">${esc(rep.answer)}</p>${rec}
     ${rep.evidence.length ? `<ul>${rep.evidence.map(e => `<li>${esc(e)}</li>`).join("")}</ul>` : ""}
     <p class="note">Our payroll ${money(rep.payroll)}, cap space ${money(rep.cap_space)} (from the league).</p>
-    <h3>How the front office got there <span class="sub">${r.seconds}s${r.cost != null ? ` · $${Number(r.cost).toFixed(4)}` : ""}</span></h3>
+    <h3>How the front office got there <span class="sub">${r.seconds}s${r.cost != null ? ` · $${Number(r.cost).toFixed(4)}` : ""}${r.a2a ? ` · A2A ${esc(r.a2a)}` : ""}</span></h3>
     ${frontOfficeHtml(r)}</div>`;
 }
 async function askGM() {
@@ -429,8 +504,8 @@ const MEMORY_BADGE = { approved: "good", trade: "good", vetoed: "bad", void: "ba
 function memoryCard() {
   const m = H.memory || [];
   const weeks = [...new Set(m.map(e => e.week))].sort((a, b) => b - a);
-  const week = w => `<details class="notes-toggle" ${w === weeks[0] ? "open" : ""}><summary>Week ${w} <span class="note">${m.filter(e => e.week === w).length} things</span></summary>
-    <ul class="memory">${m.filter(e => e.week === w).map(e => `<li><span class="badge ${MEMORY_BADGE[e.kind] || "plain"}">${MEMORY_KINDS[e.kind]}</span> ${esc(e.text)}</li>`).join("")}</ul></details>`;
+  const week = w => `<details class="notes-toggle" ${w === weeks[0] ? "open" : ""}><summary>${w ? `Week ${w}` : "Past seasons"} <span class="note">${m.filter(e => e.week === w).length} things</span></summary>
+    <ul class="memory">${m.filter(e => e.week === w).map(e => `<li><span class="badge ${MEMORY_BADGE[e.kind] || "plain"}">${MEMORY_KINDS[e.kind]}</span> ${e.when ? `<span class="note">${esc(e.when)}:</span> ` : ""}${esc(e.text)}</li>`).join("")}</ul></details>`;
   return `<div class="card"><h2>Front office memory <span class="sub">kept in the save</span></h2>
     <p class="note">What your GM and its staff remember this season: your orders and decisions (with your notes), the trades, Scouting's reports, the briefings and the GM's answers. Your GM reads it before answering you or looking for trades, and won't propose a trade you vetoed.</p>
     ${m.length ? weeks.map(week).join("") : `<p class="empty">Nothing yet: give an order or ask the front office.</p>`}</div>`;
@@ -483,6 +558,7 @@ async function workDeadline() {
 }
 // 2.2: the rival GM our offer went to answers it.
 let answering = null;
+let offseasonPlan = null;     // 7.1: /api/hub/offseason while the owner makes the offseason calls
 const answerWaiting = () => `<span class="spin"></span> Waiting for ${esc(answering.team)}'s GM to answer… ${Math.round((Date.now() - answering.started) / 1000)}s`;
 const ANSWERED = { accept: "said yes: the trade is done", counter: "countered", reject: "said no" };
 async function rivalAnswer(proposalId, team) {
@@ -504,9 +580,38 @@ function offerHtml(o) {
     ${ev ? `<table class="move-sides">${sideRows("We send", ev.gives)}${sideRows("We get", ev.gets)}</table>${afterHtml(ev)}` : ""}
     ${o.problems.length ? `<p class="warn-text">No longer passes: ${esc(o.problems.join(" "))}</p>` : ""}
     ${o.advice ? `<p><b>Your GM:</b> ${esc(o.advice)}</p>` : ""}
+    ${rivalLine(o)}
     <div class="row"><button class="btn primary" data-accept-offer="${o.id}" ${o.legal_now ? "" : "disabled"}>Accept</button>
       <button class="btn" data-reject-offer="${o.id}">Reject</button>
-      ${noteInput("offer", o.id)}</div></div>`;
+      ${noteInput("offer", o.id)}</div>
+    ${haggleHtml(o)}</div>`;
+}
+// 6.1: the rival's character and what it remembers about us, and haggling.
+function rivalLine(o) {
+  const r = o.rival;
+  if (!r) return "";
+  const last = r.memories[0];
+  return `<p class="note">${esc(o.from_team_id)}'s front office: ${esc(r.style)} · relations <span class="mood ${r.mood}">${r.mood}</span>${last ? ` · remembers week ${last.week}: ${esc(last.text)}` : ""}</p>`;
+}
+function haggleHtml(o) {
+  if (!o.legal_now) return "";
+  if (!o.rounds_left) return `<p class="note">${esc(o.from_team_id)} won't haggle any more on this one: take it or leave it.</p>`;
+  const asked = o.receives.map(p => `<option value="${p.id}">${esc(p.name)} (${p.position})</option>`).join("");
+  const ours = `<option value="">nobody</option>` + o.our_players.map(p => `<option value="${p.id}">${esc(p.name)} (${p.position}, ${p.overall})</option>`).join("");
+  return `<div class="row haggle"><span class="note">Counter: instead of</span><select id="out-${o.id}" aria-label="Player to keep">${asked}</select>
+    <span class="note">offer</span><select id="in-${o.id}" aria-label="Player to offer instead">${ours}</select>
+    <button class="btn" data-counter-offer="${o.id}" data-team="${o.from_team_id}">Counter</button>
+    <span class="note">${o.rounds_left} more round${o.rounds_left === 1 ? "" : "s"} before they walk away</span></div>`;
+}
+async function haggle(id, team) {
+  const body = { proposal_id: id, take_out: $(`#out-${id}`).value, put_in: $(`#in-${id}`).value, note: noteFor("offer", id) };
+  answering = { team, started: Date.now() };
+  const tick = setInterval(() => { const el = $("#answer-status"); if (el) el.innerHTML = answerWaiting(); }, 500);
+  try {
+    const r = await call("/api/hub/offer/counter", body);
+    toast(`${r.team_id} ${ANSWERED[r.decision]}: “${r.message}”`, r.decision === "reject" ? "bad" : undefined);
+  } catch (e) { fail(e); }
+  finally { clearInterval(tick); answering = null; await refresh(); }
 }
 function offersCard() {
   const offers = H.offers || [];
@@ -530,7 +635,7 @@ async function weekView() {
   if (gameDay) return;                       // the game-day view is on screen
   if (liveFinal) return liveView(liveFinal);  // a called game that just ended
   if (H.live) return liveView(await call(`/api/live?id=${H.live.game_id}`));
-  if (H.season_over) return seasonOverView(el);
+  if (H.season_over) return offseasonPlan ? offseasonView(el) : seasonOverView(el);
   const season = await call("/api/season");
   if (H.playoff_round) return playoffView(el, season);
   if (H.week_played) return resultsView(el, season);
@@ -548,8 +653,11 @@ async function weekView() {
       </div>
       <p class="note"><b>Sim it</b> plays the week and goes to the results. <b>Watch it</b> plays the week, then lets you follow our game drive by drive before you see any other score. <b>Call it</b> puts you on the sideline: the game sims until a key moment (a 4th down, the red zone, the two-minute drill, overtime) and hands you the call, or you call every snap.</p>
     </div>
+    ${offseasonCard()}
+    ${goalsCard()}
     ${deadlineCard()}
     ${briefingCard()}
+    ${gamePlanCard()}
     <div class="card"><h2>Around the league <span class="sub">week ${H.week}</span></h2>
       ${H.news?.length ? `<ul class="news">${H.news.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
       <div class="games">${others.map(g => `<div><span>${g.away_team_id} at ${g.home_team_id}</span><span class="note">${g.home_score === null ? "not played" : `${g.away_score}-${g.home_score}`}</span></div>`).join("")}</div></div>
@@ -561,6 +669,7 @@ async function weekView() {
     ${memoryCard()}
   </div>`;
   writeBriefing();
+  writeGamePlan();
 }
 function resultsView(el, season) {
   const tw = H.this_week, o = tw.opponent;
@@ -597,7 +706,7 @@ function bracketCard(b) {
     ${r.games.length ? r.games.map(bracketGame).join("") : `<p class="empty">The semifinal winners, at the better seed.</p>`}</div>`).join("");
   return `<div class="card"><h2>Playoff bracket <span class="sub">the top ${b.seeds.length} of the regular season</span></h2>
     <div class="bracket">${rounds}</div>
-    ${b.champion ? `<p class="lead">🏆 ${esc(b.champion.city)} ${esc(b.champion.name)} win the championship.</p>` : ""}
+    ${b.champion ? `<p class="lead">${esc(b.champion.city)} ${esc(b.champion.name)} win the championship.</p>` : ""}
     <p class="note">Seeds: ${b.seeds.map(s => `${s.seed}. ${esc(s.city)} (${s.record})`).join(" · ")}. The better seed is at home, and a playoff game plays overtime until someone scores.</p></div>`;
 }
 async function playoffView(el, season) {
@@ -625,7 +734,8 @@ async function playoffView(el, season) {
         <select id="call-level" title="How much of the game you call">
           <option value="key">at key moments</option><option value="every">every snap</option></select>
       </div>
-      <p class="note">${esc(H.notes.find(n => n.startsWith("The playoffs")) || "")} A playoff game can't end in a tie: overtime goes on until someone scores.</p></div>`;
+      <p class="note">${esc(H.notes.find(n => n.startsWith("The playoffs")) || "")} A playoff game can't end in a tie: overtime goes on until someone scores.</p></div>
+      ${gamePlanCard()}`;
   } else {
     main = `<div class="card"><h2>The ${round.toLowerCase()} <span class="sub">without us</span></h2>
       <p>${esc(H.notes.find(n => n.startsWith("The playoffs")) || "")}</p>
@@ -633,6 +743,82 @@ async function playoffView(el, season) {
   }
   el.innerHTML = `<div class="grid">${main}${bracketCard(b)}
     <div class="card"><h2>Final regular-season standings</h2>${standingsTable(season.standings)}</div></div>`;
+  if (tw && !H.week_played) writeGamePlan();
+}
+// 6.5: the summer between seasons, shown in week 1 of the next.
+function offseasonCard() {
+  const o = H.offseason;
+  if (!o) return "";
+  const list = (title, items) => items.length ? `<tr><th>${title}</th><td><ul class="news">${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul></td></tr>` : "";
+  return `<div class="card"><h2>The offseason <span class="sub">into season ${o.season}</span></h2>
+    <p>Last season: ${esc(o.last_season.record)}, and we ${esc(o.last_season.playoffs || "missed the playoffs")}. ${esc(o.league)}</p>
+    <table class="summary">${list("Now free agents", o.left)}${list("Re-signed", o.re_signed)}${list("Drafted", o.drafted)}${list("Improved", o.risers)}${list("Declined", o.fallers)}</table></div>`;
+}
+// 7.5: season goals: pick up to three before week 1 is played, then see where they stand.
+const goalChip = g => `<span class="chip ${g.state === "met" ? "ok" : g.state === "missed" ? "no" : ""}">${g.state}</span>`;
+const goalList = gs => `<table class="summary">${gs.map(g => `<tr><th>${esc(g.tier)}</th><td>${esc(g.title)} ${goalChip(g)} <span class="note">${esc(g.detail)}</span></td></tr>`).join("")}</table>`;
+let goalPicks = null;  // ticked but not yet set: the week view redraws when the briefing arrives
+document.addEventListener("change", e => { if (e.target.name === "goal") goalPicks = [...$$("input[name=goal]:checked")].map(i => i.value); });
+function goalsCard() {
+  const v = H.goals;
+  const ticked = g => goalPicks ? goalPicks.includes(g.id) : g.chosen;
+  if (v.locked) return v.status.length ? `<div class="card"><h2>Season goals <span class="sub">${v.status.filter(g => g.state === "met").length} of ${v.status.length} met</span></h2>${goalList(v.status)}</div>` : "";
+  const tiers = [...new Set(v.all.map(g => g.tier))];
+  return `<div class="card"><h2>Season goals <span class="sub">pick up to ${v.most}; they lock once week 1 is played</span></h2>
+    <table class="summary">${tiers.map(t => `<tr><th>${t}</th><td>${v.all.filter(g => g.tier === t).map(g => `<label style="display:block"><input type="checkbox" name="goal" value="${g.id}" ${ticked(g) ? "checked" : ""}> ${esc(g.title)}</label>`).join("")}</td></tr>`).join("")}</table>
+    <div class="row"><button class="btn" data-act="goals">Set goals</button><span class="note">${v.status.length ? `${v.status.length} set` : "None set yet."}</span></div></div>`;
+}
+// 7.1: the owner's offseason calls: who to re-sign, and the draft board.
+function offseasonView(el) {
+  const o = offseasonPlan;
+  const signRows = o.expiring.map(p => `<tr><td><input type="checkbox" name="re-sign" value="${p.id}" ${p.gm ? "checked" : ""} aria-label="Re-sign ${esc(p.name)}"></td>
+    <td>${esc(p.name)}</td><td class="pos">${p.position}</td><td class="num">${p.age}</td>
+    <td class="num"><b>${p.overall}</b> <span class="note">${p.change > 0 ? "+" : ""}${p.change || ""}</span></td>
+    <td class="num">${money(p.salary)}</td><td class="num" style="white-space:nowrap">${money(p.ask)} × ${p.years}</td></tr>`).join("");
+  const positions = [...new Set(o.prospects.map(x => x.position))];
+  const draftRows = o.prospects.map(x => `<tr data-pos="${x.position}"><td><input type="checkbox" name="board" value="${x.id}" ${o.gm_board.includes(x.id) ? "checked" : ""} aria-label="Put ${esc(x.name)} on the board"></td>
+    <td>${esc(x.name)}</td><td class="pos">${x.position}</td><td class="num">${x.age}</td><td class="num"><b>${x.overall}</b></td>
+    <td>${o.gm_board.includes(x.id) ? `<span class="badge good">GM's pick</span>` : ""}</td></tr>`).join("");
+  el.innerHTML = `<div class="grid">
+    <div class="card"><h2>Re-sign <span class="sub">into season ${o.season}</span></h2>
+      <p class="note">These contracts are up. Ratings and ages are after the summer. Each player asks his market value; anyone you don't keep becomes a free agent any team may sign. Checked to start: your GM's advice (Back and Play next season again resets it).</p>
+      ${o.expiring.length ? `<div class="scroll" style="max-height:none"><table><tr><th></th><th>Player</th><th>Pos</th><th class="num">Age</th><th class="num">Ovr</th><th class="num">Was paid</th><th class="num">Asks × years</th></tr>${signRows}</table></div>` : `<p class="empty">No contracts are up.</p>`}
+      <p id="cap-check"></p></div>
+    <div class="card"><h2>Draft board <span class="sub">${o.prospects.length} prospects</span></h2>
+      <p class="note">Check the prospects you want. At each of our picks (${o.our_picks.length ? `${o.our_picks.join(", ")}, if you follow the GM's re-signings` : "none"}) we take the best one still on your board; once none is left, the GM picks by need. Worst record picks first: ${o.order.join(", ")}.</p>
+      <div class="row"><select id="board-pos" aria-label="Show one position"><option value="">All positions</option>${positions.map(p => `<option>${p}</option>`).join("")}</select>
+        <span class="note" id="board-count"></span></div>
+      <div class="scroll"><table id="board"><tr><th></th><th>Prospect</th><th>Pos</th><th class="num">Age</th><th class="num">Ovr</th><th></th></tr>${draftRows}</table></div></div>
+  </div>
+  <div class="row"><button class="btn primary" data-act="next-season">Start season ${o.season}</button>
+    <button class="btn" data-act="offseason-back">Back to the summary</button></div>`;
+  const update = () => {
+    const keep = o.expiring.filter(p => el.querySelector(`input[name=re-sign][value="${p.id}"]`).checked);
+    const payroll = o.payroll + keep.reduce((s, p) => s + p.ask, 0);
+    const open = Math.max(0, o.roster_target - o.roster - keep.length);
+    const need = payroll + o.rookie_reserve * open;
+    el.querySelector("#cap-check").innerHTML = `Payroll ${money(payroll)} with ${keep.length} re-signed, ${open} roster spot${open === 1 ? "" : "s"} for rookies (${money(o.rookie_reserve)} each kept free): ${money(need)} of the ${money(o.cap)} cap.
+      ${need > o.cap ? `<span class="warn-text">Over: let someone go.</span>` : ""}`;
+    el.querySelector("#board-count").textContent = `${el.querySelectorAll("input[name=board]:checked").length} on your board`;
+  };
+  el.querySelectorAll("input").forEach(i => i.onchange = update);
+  el.querySelector("#board-pos").onchange = e => el.querySelectorAll("#board tr[data-pos]").forEach(r => r.hidden = e.target.value && r.dataset.pos !== e.target.value);
+  update();
+}
+// 7.2: free agents: any of them signs at his asking price, inside the roster limit and the cap.
+let faPos = "";
+async function freeAgentsView() {
+  const v = await call("/api/hub/free-agents");
+  const shown = v.players.filter(a => !faPos || a.position === faPos);
+  $("#fa-sub").textContent = `${v.players.length} unsigned · our roster ${v.roster} of ${v.roster_max} · cap space ${money(v.cap - v.payroll)}`;
+  $("#fa-pos").innerHTML = ["", ...POSITIONS].map(p => `<button class="btn sm ${p === faPos ? "on" : ""}" data-fa-pos="${p}">${p || "All"}</button>`).join("");
+  $("#fa").innerHTML = !v.players.length ? `<p class="empty">No free agents right now: players whose contracts run out join the pool each offseason.</p>`
+    : `<div class="scroll" style="max-height:none"><table><tr><th>Player</th><th>Pos</th><th class="num">Age</th><th class="num">Ovr</th><th class="num">Asks × years</th><th>Last team</th><th></th><th></th></tr>
+    ${shown.map(a => `<tr><td>${esc(a.name)}</td><td class="pos">${a.position}</td><td class="num">${a.age}</td><td class="num"><b>${a.overall}</b></td>
+      <td class="num" style="white-space:nowrap">${money(a.ask)} × ${a.years}</td><td>${a.last_team_id || ""}</td>
+      <td>${a.would_start ? `<span class="badge good">would start</span>` : ""}</td>
+      <td><button class="btn sm" data-sign="${a.id}" ${v.open && !a.problems.length ? "" : "disabled"} title="${esc(a.problems.join(" ") || (v.open ? "Sign him" : "The season is over"))}">Sign</button></td></tr>`).join("")}</table></div>
+    ${v.players.some(a => a.problems.length) ? `<p class="note">A greyed-out Sign button means the roster is full or his salary would break the hard cap: hover it for which.</p>` : ""}`;
 }
 async function seasonOverView(el) {
   const season = await call("/api/season"), s = H.summary, champs = s.playoffs === "won the championship";
@@ -647,9 +833,12 @@ async function seasonOverView(el) {
         <tr><th>Moves</th><td>${s.trades.length ? `<ul class="news">${s.trades.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "No trades. "}
           ${count(s.orders_given, "order")} given; your GM's moves: ${m.approved} approved, ${m.vetoed} vetoed${m.void ? `, ${m.void} void` : ""}.
           Rivals' offers to us: ${o.accepted} accepted, ${o.rejected} turned down, ${o.expired} expired.</td></tr>
+        ${s.goals?.length ? `<tr><th>Goals</th><td>${s.goals.filter(g => g.state === "met").length} of ${s.goals.length} met${goalList(s.goals)}</td></tr>` : ""}
         <tr><th>Final cap</th><td>Payroll ${money(c.payroll)}, cap space ${money(c.cap_space)} under the ${money(c.hard_cap)} hard cap, ${c.roster} players.${c.under_the_cap ? " Never over the hard cap: the league rules refuse any move that breaks it." : ""}</td></tr>
       </table>
-      <div class="row"><button class="btn" id="to-title">Back to the title screen</button></div></div>
+      <div class="row"><button class="btn primary" data-act="offseason">Play next season</button>
+        <button class="btn" id="to-title">Back to the title screen</button></div>
+      <p class="note">Playing on: everyone ages a year, contracts run down and expire, a rookie draft refills the rosters, and the front office and the rivals remember this season.</p></div>
     <div class="card"><h2>Season leaders <span class="sub">regular season and playoffs</span></h2>
       ${s.leaders.length ? `<table>${s.leaders.map(l => `<tr><th>${l.stat}</th><td>${esc(l.name)} <span class="note">${l.position}</span></td><td class="num">${l.total.toLocaleString()}</td></tr>`).join("")}</table>` : `<p class="empty">No stats recorded.</p>`}</div>
     ${bracketCard(H.playoffs)}
@@ -714,7 +903,7 @@ function liveView(v) {
     <div class="situation">${timeouts}</div>
     ${last ? `<div class="lastplay ${playClassOf(last)}"><span class="sit">${last.offense} · ${quarterText(last.quarter)} ${clockText(last.clock)}</span> ${esc(last.text)}</div>` : ""}
     ${panel}
-    ${v.over ? "" : `<div class="row" style="margin-top:14px">
+    ${v.over ? "" : `<div class="row" style="margin-top:16px">
       <label class="note">Calling <select id="live-level"><option value="key" ${v.level === "key" ? "selected" : ""}>at key moments</option>
         <option value="every" ${v.level === "every" ? "selected" : ""}>every snap</option></select></label>
       <button class="btn" data-act="live-sim">Sim the rest of the game</button></div>`}
@@ -724,6 +913,7 @@ function liveView(v) {
         <div class="scroll" style="max-height:260px">${driveTable({ game: { home_team_id: h, away_team_id: a } }, v.drives, v.team)}</div></div>
     </div></div>`;
 }
+const coachLine = v => v.suggestion ? `<div class="coach"><b>Coach suggests ${esc(v.suggestion.label.toLowerCase())}.</b> ${esc(v.suggestion.reason)}</div>` : "";
 function callPanel(v) {
   const s = v.situation, moment = momentOf({ ...s, side: v.side });
   let n = 0;
@@ -731,17 +921,18 @@ function callPanel(v) {
     n += 1;
     const hint = o.edge !== undefined ? `<span class="hint">${edgeHtml(o.edge)}matchup</span>`
       : o.stops ? `<span class="hint">${o.stops.length ? "stops " + esc(o.stops.join(", ")) : "plays it straight"}${o.weak_against.length ? "; weak to " + esc(o.weak_against.join(", ")) : ""}</span>` : "";
-    return `<button class="btn callbtn" data-call="${o.call}"><span class="top"><span class="lab">${esc(o.label)}</span>${n <= 9 ? `<kbd>${n}</kbd>` : ""}</span>
+    const tip = v.suggestion?.call === o.call;
+    return `<button class="btn callbtn${tip ? " suggested" : ""}" data-call="${o.call}"><span class="top"><span class="lab">${esc(o.label)}</span>${tip ? `<span class="coach-tag">Coach</span>` : ""}${n <= 9 ? `<kbd>${n}</kbd>` : ""}</span>
       ${hint}${o.note ? `<span class="hint">${esc(o.note)}</span>` : ""}</button>`;
   };
   if (v.side === "offense") {
     const group = (name, g) => `<div class="callgroup">${name}</div><div class="callgrid">${v.options.filter(o => o.group === g).map(btn).join("")}</div>`;
-    return `<h3>Your call: offense <span class="sub">${moment}</span></h3>
+    return `<h3>Your call: offense <span class="sub">${moment}</span></h3>${coachLine(v)}
       ${group("Run", "run")}${group("Pass", "pass")}${group("Special", "special")}
       <p class="note">Each play's number is how our players match up against theirs for it. Their defensive call, which you don't see, matters too.</p>`;
   }
   const threats = v.threats.slice(0, 3).map(t => `${esc(t.play.toLowerCase())} ${signed(t.edge)}`).join(", ");
-  return `<h3>Your call: defense <span class="sub">${moment}</span></h3>
+  return `<h3>Your call: defense <span class="sub">${moment}</span></h3>${coachLine(v)}
     <div class="callgrid">${v.options.map(btn).join("")}</div>
     <p class="threats">Their best matchups against us: ${threats}.</p>`;
 }
@@ -828,6 +1019,59 @@ async function capView() {
 }
 
 // ---- Org chart (4.3): the agent hierarchy and what each one did this week -------------
+// 6.3: what the owner has earned this season, and what's still to earn.
+function achievementsView() {
+  const a = H.achievements;
+  $("#achievements-sub").textContent = `${a.earned} of ${a.total} earned`;
+  $("#achievements").innerHTML = `<div class="trophies">${a.all.map(x => `<div class="trophy ${x.week ? "won" : ""}">
+      <b>${esc(x.title)}</b><p class="how">${esc(x.how)}</p>
+      <p class="when">${x.week ? `Week ${x.week} · ${esc(x.detail)}` : "Not yet"}</p></div>`).join("")}</div>`;
+}
+// 7.4: each rival's character, its mood toward us, what it remembers and what that does to its price.
+function rivalsView() {
+  const price = r => !r.price ? "No effect on its price." : `Asks <b>$${Math.abs(r.price).toFixed(2)}M ${r.price > 0 ? "more" : "less"}</b> of a trade with us.`;
+  $("#tab-rivals").innerHTML = `<div class="grid">${H.rivals.map(r => `<div class="card">
+    <h2>${esc(r.team)} <span class="chip ${r.mood === "warm" ? "ok" : r.mood === "cold" ? "no" : ""}">${r.mood}</span></h2>
+    <table class="summary">
+      <tr><th>Style</th><td>${esc(r.style)}</td></tr>
+      <tr><th>Goodwill</th><td>${r.goodwill > 0 ? "+" : ""}${r.goodwill} <span class="note">${price(r)}</span></td></tr>
+      <tr><th>Patience</th><td>${r.patience} counteroffer${r.patience === 1 ? "" : "s"} on one trade</td></tr>
+      <tr><th>Memory</th><td>${r.grudge ? (r.grudge >= 1 ? "Holds a grudge" : "Remembers some") : "Trades on today's numbers only"}</td></tr>
+    </table>
+    ${r.memories.length ? `<ul class="news">${r.memories.map(m => `<li>Week ${m.week}: ${esc(m.text)}</li>`).join("")}</ul>` : `<p class="empty">No dealings with us yet.</p>`}
+  </div>`).join("")}</div>`;
+}
+// 7.3: every finished season, the best one, the titles and the all-time records.
+function historyView() {
+  const h = H.history, a = h.all_time;
+  if (!h.seasons.length) {
+    $("#tab-history").innerHTML = `<div class="card"><h2>Franchise history</h2><p class="empty">No finished seasons yet. A season goes in the history when you play on to the next one.</p></div>`;
+    return;
+  }
+  const list = xs => xs.length ? `<ul class="news">${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "None.";
+  $("#tab-history").innerHTML = `<div class="grid">
+    <div class="card"><h2>Franchise history <span class="sub">${h.seasons.length} season${h.seasons.length === 1 ? "" : "s"}</span></h2>
+      <div class="big">${a.record}</div>
+      <table class="summary">
+        <tr><th>Best season</th><td>Season ${h.best}: ${esc(h.seasons.find(s => s.season === h.best).record)}</td></tr>
+        <tr><th>Titles</th><td>${h.titles.length ? h.titles.map(n => `Season ${n}`).join(", ") : "None yet."}</td></tr>
+        <tr><th>Playoffs</th><td>${a.playoffs} of ${h.seasons.length} seasons</td></tr>
+        <tr><th>Trades</th><td>${a.trades}</td></tr>
+        <tr><th>Goals met</th><td>${a.goals_set ? `${a.goals_met} of ${a.goals_set}` : "None set yet."}</td></tr>
+        <tr><th>Most points</th><td>Season ${a.most_points}</td></tr>
+        <tr><th>Fewest allowed</th><td>Season ${a.fewest_allowed}</td></tr>
+      </table></div>
+    <div class="card"><h2>All-time records <span class="sub">best single season</span></h2>
+      ${a.leaders.length ? `<table>${a.leaders.map(l => `<tr><th>${l.stat}</th><td>${esc(l.name)} <span class="note">${l.position} · season ${l.season}</span></td><td class="num">${l.total.toLocaleString()}</td></tr>`).join("")}</table>` : `<p class="empty">No stats recorded.</p>`}</div>
+    <div class="card"><h2>Season by season</h2>
+      <table><tr><th>Season</th><th>Record</th><th>Finish</th><th class="num">PF</th><th class="num">PA</th><th>Playoffs</th><th>Goals</th></tr>
+      ${h.seasons.map(s => `<tr><td>${s.season}${s.season === h.best ? ' <span class="chip">best</span>' : ""}</td><td>${s.record}</td><td>${esc(s.standing)}</td><td class="num">${s.points_for}</td><td class="num">${s.points_against}</td><td>${esc(s.playoffs)}</td><td>${s.goals.length ? `${s.goals.filter(g => g.state === "met").length} of ${s.goals.length}` : ""}</td></tr>`).join("")}</table>
+      ${h.seasons.slice().reverse().map(s => `<details class="notes-toggle"><summary>Season ${s.season}: trades, leaders and goals</summary>
+        <table class="summary"><tr><th>Trades</th><td>${list(s.trades)}</td></tr>
+        <tr><th>Leaders</th><td>${list(s.leaders.map(l => `${l.stat}: ${l.name} (${l.position}), ${l.total.toLocaleString()}`))}</td></tr>
+        ${s.goals.length ? `<tr><th>Goals</th><td>${list(s.goals.map(g => `${g.title}: ${g.state}`))}</td></tr>` : ""}</table></details>`).join("")}</div>
+  </div>`;
+}
 async function orgChartView() {
   const chart = await call("/api/hub/org_chart");
   const owner = chart.hierarchy.find(n => n.reports_to === null);
@@ -881,12 +1125,13 @@ $("#new-game").onsubmit = async e => {
   e.preventDefault();
   const f = new FormData(e.target);
   try {
-    await call("/api/saves/new", { name: f.get("name"), seed: f.get("seed"), league: f.get("league") });
+    await call("/api/saves/new", { name: f.get("name"), seed: f.get("seed"), league: f.get("league"),
+                                   difficulty: f.get("difficulty"), city: f.get("city"), nickname: f.get("nickname") });
     e.target.reset(); toast(`New game ${f.get("name")} started. Good luck.`); await refresh();
   } catch (err) { fail(err); }
 };
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-act],[data-load],[data-box],[data-replay],[data-pos],[data-call],[data-ask-example],[data-order-example],[data-cancel-order],[data-approve],[data-veto],[data-answer-offer],[data-accept-offer],[data-reject-offer]");
+  const t = e.target.closest("[data-act],[data-load],[data-box],[data-replay],[data-pos],[data-call],[data-ask-example],[data-order-example],[data-cancel-order],[data-approve],[data-veto],[data-answer-offer],[data-accept-offer],[data-reject-offer],[data-counter-offer],[data-sign],[data-fa-pos]");
   if (!t || t.disabled) return;
   try {
     if (t.dataset.load) { await call("/api/saves/load", { name: t.dataset.load }); await refresh(); }
@@ -913,6 +1158,7 @@ document.addEventListener("click", async e => {
       r.accepted ? toast("Done: the trade is made.") : toast(`Not made: ${r.proposal.response}`, "bad");
       await refresh();
     }
+    else if (t.dataset.counterOffer) { t.disabled = true; await haggle(+t.dataset.counterOffer, t.dataset.team); }
     else if (t.dataset.rejectOffer) { await call("/api/hub/offer/reject", { proposal_id: +t.dataset.rejectOffer, note: noteFor("offer", t.dataset.rejectOffer) }); toast("Turned down."); await refresh(); }
     else if (t.dataset.veto) {
       const note = noteFor("move", t.dataset.veto);
@@ -920,12 +1166,39 @@ document.addEventListener("click", async e => {
       toast(note ? "Vetoed. Your GM will remember why." : "Vetoed."); await refresh();
     }
     else if (t.dataset.act === "brief-retry") { brief.failed = null; await weekView(); await writeBriefing(true); }
+    else if (t.dataset.act === "plan-retry") { plan.failed = null; await weekView(); await writeGamePlan(true); }
     else if (t.dataset.act === "sim") await playWeek(false);
     else if (t.dataset.act === "watch") await playWeek(true);
     else if (t.dataset.call) await liveAction("/api/live/call", { game_id: live.game_id, call: t.dataset.call });
     else if (t.dataset.act === "call") { t.disabled = true; await liveAction("/api/live/start", { level: $("#call-level").value }); }
     else if (t.dataset.act === "live-sim") await liveAction("/api/live/sim", { game_id: live.game_id });
     else if (t.dataset.act === "results") { gameDay?.view?.stop(); gameDay = null; live = liveFinal = null; await refresh(); }
+    else if (t.dataset.sign) {
+      t.disabled = true;
+      const a = await call("/api/hub/free-agents/sign", { player_id: t.dataset.sign });
+      toast(`Signed ${a.name} (${a.position}, ${a.overall}) for ${money(a.ask)} a season.`);
+      await refresh();
+    }
+    else if (t.dataset.faPos !== undefined) { faPos = t.dataset.faPos; await freeAgentsView(); }
+    else if (t.dataset.act === "offseason") { t.disabled = true; offseasonPlan = await call("/api/hub/offseason"); await weekView(); }
+    else if (t.dataset.act === "offseason-back") { offseasonPlan = null; await weekView(); }
+    else if (t.dataset.act === "goals") {
+      const ids = [...document.querySelectorAll("input[name=goal]:checked")].map(i => i.value);
+      await call("/api/hub/goals", { goals: ids });
+      goalPicks = null;
+      toast(ids.length ? `${ids.length} goal${ids.length === 1 ? "" : "s"} set.` : "Goals cleared.");
+      await refresh();
+    }
+    else if (t.dataset.act === "next-season") {
+      t.disabled = true;
+      const checked = name => [...document.querySelectorAll(`input[name=${name}]:checked`)].map(i => i.value);
+      try {
+        const r = await call("/api/hub/next-season", { re_sign: checked("re-sign"), board: checked("board") });
+        offseasonPlan = null;
+        toast(`On to season ${r.season}. ${r.league}`);
+        await refresh();
+      } finally { t.disabled = false; }
+    }
     else if (t.dataset.act === "advance") {
       t.disabled = true;
       const r = await call("/api/hub/advance", {});

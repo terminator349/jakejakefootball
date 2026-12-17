@@ -20,6 +20,19 @@ sys.path.insert(0, str(ROOT))
 from agents import negotiation  # noqa: E402
 
 
+def loaded_difficulty() -> str:
+    """The loaded save's difficulty (task 4.5), which sets a rival's margin; normal with no save."""
+    import os
+    path = os.environ.get("FRONT_OFFICE_DB")
+    if not path or not Path(path).exists():
+        return negotiation.DIFFICULTY
+    import sqlite3
+    with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as db:
+        row = db.execute("SELECT value FROM settings WHERE key = 'difficulty'").fetchone()
+    db.close()
+    return json.loads(row[0]) if row else negotiation.DIFFICULTY
+
+
 def appraise(market_value_change: float, salary_change: float, unit_points: float,
              difficulty: str = negotiation.DIFFICULTY) -> dict:
     side = {"market_value_change": market_value_change, "salary_change": salary_change,
@@ -35,9 +48,11 @@ def main(argv=None) -> None:
                         help="the team's payroll change, $M per season (negative if it sheds salary)")
     parser.add_argument("--unit-points", type=float, default=0.0,
                         help="the team's unit changes added up, leaving out tackling")
-    parser.add_argument("--difficulty", choices=sorted(negotiation.MARGINS), default=negotiation.DIFFICULTY)
+    parser.add_argument("--difficulty", choices=sorted(negotiation.MARGINS), default=None,
+                        help="a rival's level; default: the loaded game's difficulty (our own team is always normal)")
     args = parser.parse_args(argv)
-    print(json.dumps(appraise(args.market_value_change, args.salary_change, args.unit_points, args.difficulty),
+    print(json.dumps(appraise(args.market_value_change, args.salary_change, args.unit_points,
+                              args.difficulty or loaded_difficulty()),
                      indent=2))
 
 

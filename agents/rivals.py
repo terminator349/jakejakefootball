@@ -35,7 +35,7 @@ from typing import Literal
 from agno.agent import Agent
 from pydantic import BaseModel, Field
 
-from agents import negotiation, orders, rules
+from agents import difficulty, negotiation, orders, rules
 from agents import trade_desk as desk
 from agents.league_db import connect, load_league
 
@@ -56,6 +56,100 @@ PERSONAS = {
     "DEL": "the Delta Bay Gators. You're aggressive and friendly, and you like a deal that gets done.",
 }
 
+# 6.1: the same characters in numbers, for dealing with us. Plain Python, like the margins:
+#   tilt      added to the rival's margin: below 0 it takes slightly worse deals, above 0 it wants more
+#   patience  how many times we may counter back on one trade before it walks away
+#   grudge    how much its memory of us moves its price (0: it trades on today's numbers only)
+PERSONALITIES = {
+    "MES": {"style": "win-now", "tilt": -0.25, "patience": 2, "grudge": 0.5},
+    "IRN": {"style": "patient builders", "tilt": 0.0, "patience": 4, "grudge": 1.0},
+    "LAK": {"style": "by the numbers", "tilt": 0.0, "patience": 3, "grudge": 0.0},
+    "SUM": {"style": "careful and deep", "tilt": 0.0, "patience": 2, "grudge": 1.0},
+    "DEL": {"style": "deal-makers", "tilt": -0.25, "patience": 4, "grudge": 0.5},
+}
+PLAIN = {"style": "even-handed", "tilt": 0.0, "patience": 3, "grudge": 0.5}
+GOODWILL_PRICE = 0.25   # $M on the margin per point of goodwill, at a full grudge
+GOODWILL_LIMIT = 4.0    # the relationship counts this far either way
+# What a rival remembers, and how much each moves the relationship.
+GOODWILL = {"trade": 1.0, "lowball": -1.0, "turned_down": -0.5, "walked_away": -1.0}
+
+
+def personality(team_id: str) -> dict:
+    return PERSONALITIES.get(team_id, PLAIN)
+
+
+def remember(team_id: str, kind: str, text: str, proposal_id: int | None, db_file: Path | None) -> None:
+    """A rival notes something about dealing with us (6.1)."""
+    if team_id == OUR_TEAM:
+        return
+    db = connect(db_file)
+    try:
+        with db:
+            week = db.execute("SELECT current_week FROM game").fetchone()[0]
+            db.execute("INSERT INTO rival_memory (week, team_id, kind, goodwill, text, proposal_id) "
+                       "VALUES (?, ?, ?, ?, ?, ?)", (week, team_id, kind, GOODWILL[kind], text, proposal_id))
+    finally:
+        db.close()
+
+
+def relationship(team_id: str, db_file: Path | None = None) -> dict:
+    """How a rival feels about us, from what it remembers: goodwill, a word for it, and
+    the things it remembers, newest first."""
+    db = connect(db_file)
+    try:
+        rows = db.execute("SELECT week, kind, goodwill, text FROM rival_memory WHERE team_id = ? ORDER BY id DESC",
+                          (team_id,)).fetchall()
+    finally:
+        db.close()
+    goodwill = max(-GOODWILL_LIMIT, min(GOODWILL_LIMIT, sum(r["goodwill"] for r in rows)))
+    mood = "warm" if goodwill >= 1 else "cold" if goodwill <= -1 else "neutral"
+    return {"team_id": team_id, "goodwill": goodwill, "mood": mood, **personality(team_id),
+            "memories": [{"week": r["week"], "kind": r["kind"], "text": r["text"]} for r in rows[:5]]}
+
+
+def relations(db_file: Path | None = None) -> list[dict]:
+    """7.4: a card for each rival front office: its character, its mood toward us, what it
+    remembers, and what that memory does to its price (`price`, $M on its margin; + dearer)."""
+    league = load_league(db_file)
+    out = []
+    for t in league["teams"]:
+        if t["id"] == OUR_TEAM:
+            continue
+        r = relationship(t["id"], db_file)
+        out.append({**r, "team": f"{t['city']} {t['name']}",
+                    "price": round(-r["grudge"] * GOODWILL_PRICE * r["goodwill"], 2) + 0.0})  # + 0.0: no -0.0
+    return out
+
+
+def asking_margin(league: dict, team_id: str, db_file: Path | None) -> float:
+    """What a rival needs a trade with us to score: the difficulty's margin, its
+    character's tilt, and its memory of us (good dealings make it cheaper)."""
+    p = personality(team_id)
+    goodwill = relationship(team_id, db_file)["goodwill"]
+    return round(difficulty.margin(league, team_id) + p["tilt"] - p["grudge"] * GOODWILL_PRICE * goodwill, 2)
+
+
+def _with_margin(appraisal: dict, needed: float) -> dict:
+    verdict = ("accept" if appraisal["score"] >= needed else
+               "reject" if appraisal["score"] < negotiation.REJECT_BELOW else "counter")
+    return {**appraisal, "margin": needed, "verdict": verdict}
+
+
+def rounds(proposal_id: int, db_file: Path | None) -> int:
+    """How many offers we've made in a chain of counteroffers, up to this proposal."""
+    db = connect(db_file)
+    try:
+        count, pid = 0, proposal_id
+        while pid is not None:
+            row = db.execute("SELECT from_team_id, counter_of FROM trade_proposals WHERE id = ?", (pid,)).fetchone()
+            if row is None:
+                break
+            count += row["from_team_id"] == OUR_TEAM
+            pid = row["counter_of"]
+        return count
+    finally:
+        db.close()
+
 
 # ---- Scoring and counteroffers (plain Python) ---------------------------------------------
 
@@ -74,8 +168,8 @@ def _legal(league: dict, a: str, a_sends: list[str], b: str, b_sends: list[str],
 
 
 def _scores(league: dict, a: str, a_sends: list[str], b: str, b_sends: list[str]) -> tuple[dict, dict]:
-    return (negotiation.appraise(desk._side(league, a, a_sends, b_sends)),
-            negotiation.appraise(desk._side(league, b, b_sends, a_sends)))
+    return (difficulty.appraise(league, desk._side(league, a, a_sends, b_sends)),
+            difficulty.appraise(league, desk._side(league, b, b_sends, a_sends)))
 
 
 def _card(p: dict) -> dict:
@@ -84,12 +178,12 @@ def _card(p: dict) -> dict:
 
 
 def counter_options(league: dict, proposer: str, proposer_sends: list[str], rival: str,
-                    rival_sends: list[str], limit: int = COUNTER_OPTIONS) -> list[dict]:
+                    rival_sends: list[str], limit: int = COUNTER_OPTIONS, needed: float | None = None) -> list[dict]:
     """Counteroffers the rival may make: the same trade plus one more of the proposer's
-    players, legal and scoring at least the rival's margin. Asks that still leave the
-    proposer better off come first, and the smallest asks first among those."""
+    players, legal and scoring at least the rival's margin (`needed`, if given). Asks that
+    still leave the proposer better off come first, and the smallest asks first among those."""
     by_id = {p["id"]: p for p in league["players"]}
-    needed = negotiation.margin()
+    needed = difficulty.margin(league, rival) if needed is None else needed
     options = []
     for p in league["players"]:
         if p["team_id"] != proposer or p["id"] in proposer_sends:
@@ -113,13 +207,19 @@ def policy(appraisal: dict, options: list[dict]) -> tuple[str, int | None]:
     return "reject", None
 
 
-def policy_message(decision: str, option: dict | None) -> str:
+def policy_message(decision: str, option: dict | None, mood: str = "neutral") -> str:
     if decision == "accept":
-        return "Deal."
+        return {"warm": "Deal. Always good doing business with you.", "cold": "Fine. Deal."}.get(mood, "Deal.")
     if decision == "counter":
         add = option["add"]
-        return f"Close. Add {add['name']} ({add['position']}) and you have a deal."
-    return "That doesn't work for us: it costs us more than it gives us."
+        ask = f"Add {add['name']} ({add['position']}) and you have a deal."
+        return {"warm": f"We're nearly there. {ask}", "cold": f"After last time, we need more. {ask}"}.get(
+            mood, f"Close. {ask}")
+    return ("That doesn't work for us: it costs us more than it gives us."
+            + (" And we haven't forgotten how the last one went." if mood == "cold" else ""))
+
+
+WALK_AWAY = "We've gone back and forth enough on this one. We're done talking about it."
 
 
 # ---- The rival's GM (a model, inside those limits) -------------------------------------------
@@ -137,7 +237,10 @@ def build_rival_gm(team_id: str, debug: bool = False) -> Agent:
     return Agent(
         name=f"{team_id} GM", model=specialist_model(), output_schema=RivalDecision, debug_mode=debug,
         instructions=[
-            f"You are the general manager of {PERSONAS[team_id]}",
+            f"You are the general manager of {PERSONAS.get(team_id, team_id)}",
+            "You remember how this team has dealt with you before, and it shows in how you talk to them: "
+            "warm with a team that has treated you well, cool with one that hasn't. Mention the history "
+            "only as it's given to you.",
             "Another team has offered you a trade. You get what the trade does for your team, the score your "
             "front office puts on it, and the answers you may give. Choose one, and write the other GM a short "
             "reply in your own voice.",
@@ -159,10 +262,17 @@ def _side_text(side: dict, appraisal: dict) -> str:
             f"Your front office's score: {appraisal['score']:+.2f} (you accept at {appraisal['margin']:+.2f}).")
 
 
-def decision_prompt(offer: dict, side: dict, appraisal: dict, options: list[dict], may_accept: bool) -> str:
+def decision_prompt(offer: dict, side: dict, appraisal: dict, options: list[dict], may_accept: bool,
+                    history: dict | None = None, talks: tuple[int, int] | None = None) -> str:
     lines = [f"{offer['from_team_id']} offers you a trade."]
     if offer["note"]:
         lines.append(f"Their note: \"{offer['note']}\"")
+    if history is not None:
+        remembered = "; ".join(f"week {m['week']}: {m['text'].rstrip('.')}" for m in history["memories"]) \
+            or "nothing yet"
+        lines.append(f"Your history with them ({history['mood']}): {remembered}.")
+    if talks is not None and talks[0] > 1:
+        lines.append(f"This is round {talks[0]} of talks on this trade; you'll go {talks[1]} rounds at most.")
     lines += [_side_text(side, appraisal), "", "Answers you may give:",
               "- accept" + ("" if may_accept else " (NOT allowed: it doesn't score enough)"), "- reject"]
     for i, o in enumerate(options, 1):
@@ -205,8 +315,15 @@ def _prepare(proposal_id: int, db_file: Path | None) -> dict:
     if offer["rules_now"]["legal"]:
         league = load_league(db_file)
         ctx["side"] = desk._side(league, rival, ctx["receives"], ctx["sends"])
-        ctx["appraisal"] = negotiation.appraise(ctx["side"])
-        ctx["options"] = counter_options(league, proposer, ctx["sends"], rival, ctx["receives"])
+        ctx["appraisal"] = difficulty.appraise(league, ctx["side"])
+        needed = None
+        if proposer == OUR_TEAM:  # 6.1: its character and its memory of us set its price
+            needed = asking_margin(league, rival, db_file)
+            ctx["appraisal"] = _with_margin(ctx["appraisal"], needed)
+        ctx["options"] = counter_options(league, proposer, ctx["sends"], rival, ctx["receives"], needed=needed)
+    if proposer == OUR_TEAM:
+        ctx["history"] = relationship(rival, db_file)
+        ctx["round"], ctx["patience"] = rounds(proposal_id, db_file), personality(rival)["patience"]
     return ctx
 
 
@@ -219,8 +336,13 @@ def _carry_out(ctx: dict, decision: str, index: int | None, message: str | None,
             v["message"] for v in ctx["offer"]["rules_now"]["violations"])
         desk.respond(pid, rival, "reject", message, db_file)
         return {**out, "decision": "reject", "message": message, "offer": desk.proposal(pid, db_file)}
+    ours = ctx["proposer"] == OUR_TEAM
+    if decision == "counter" and ours and ctx["round"] > ctx["patience"]:
+        # 6.1: we've countered back more times than it will haggle; it walks away.
+        decision, index, message = "reject", None, WALK_AWAY
+        remember(rival, "walked_away", f"They dragged out talks on offer #{pid} until we walked away.", pid, db_file)
     option = ctx["options"][index] if index is not None else None
-    message = message or policy_message(decision, option)
+    message = message or policy_message(decision, option, ctx.get("history", {}).get("mood", "neutral"))
     if decision == "counter":
         made = desk.counter(pid, rival, ctx["receives"], ctx["sends"] + [option["add"]["id"]], message, db_file)
         out["counter"] = made.get("proposal")
@@ -229,7 +351,21 @@ def _carry_out(ctx: dict, decision: str, index: int | None, message: str | None,
             decision = "reject"
     else:
         out["trade"] = desk.respond(pid, rival, decision, message, db_file).get("trade")
+    if ours and out.get("trade"):
+        remember(rival, "trade", _trade_text(ctx["offer"], "Traded with them"), pid, db_file)
+    elif ours and decision == "reject" and ctx["appraisal"]["score"] < negotiation.REJECT_BELOW:
+        remember(rival, "lowball", _trade_text(ctx["offer"], "They lowballed us, asking"), pid, db_file)
     return {**out, "decision": decision, "message": message, "offer": desk.proposal(pid, db_file)}
+
+
+def _trade_text(offer: dict, lead: str) -> str:
+    """A trade as the rival remembers it: what it gave, what it got."""
+    def names(ps):
+        return ", ".join(p["name"] for p in ps) or "nobody"
+    # `sends` is what the proposer gives; `receives` what it asks for.
+    gives, gets = ((offer["receives"], offer["sends"]) if offer["from_team_id"] == OUR_TEAM
+                   else (offer["sends"], offer["receives"]))
+    return f"{lead}: our {names(gives)} for their {names(gets)}."
 
 
 def answer_by_rules(proposal_id: int, db_file: Path | None = None) -> dict:
@@ -250,8 +386,10 @@ async def answer_offer(proposal_id: int, db_file: Path | None = None, use_model:
         return _carry_out(ctx, decision, index, None, "rules", None, db_file)
     appraisal, options = ctx["appraisal"], ctx["options"]
     may_accept = appraisal["score"] >= appraisal["margin"] - LATITUDE
+    talks = (ctx["round"], ctx["patience"]) if "round" in ctx else None
     made, usage = await _model_decision(agent or build_rival_gm(ctx["rival"]),
-                                        decision_prompt(ctx["offer"], ctx["side"], appraisal, options, may_accept),
+                                        decision_prompt(ctx["offer"], ctx["side"], appraisal, options, may_accept,
+                                                        ctx.get("history"), talks),
                                         may_accept, options)
     if made is None:
         decision, index = policy(appraisal, options)
@@ -270,14 +408,21 @@ def offers_to_us(db_file: Path | None = None) -> list[dict]:
     """Open offers to the Herons, each with what it does for us and our GM's read on it."""
     out = []
     protected = _protected(db_file)
+    league = None
     for offer in desk.proposals(OUR_TEAM, "open", db_file):
         if offer["to_team_id"] != OUR_TEAM:
             continue
+        league = league or load_league(db_file)
         we_send = [p["id"] for p in offer["receives"]]
         we_get = [p["id"] for p in offer["sends"]]
         evaluation = desk.evaluate(rules.Trade(OUR_TEAM, we_send, offer["from_team_id"], we_get), db_file)
+        rival = relationship(offer["from_team_id"], db_file)
         item = {**offer, "legal_now": evaluation["legal"],
-                "problems": [v["message"] for v in evaluation["rules"]["violations"]]}
+                "problems": [v["message"] for v in evaluation["rules"]["violations"]],
+                # 6.1: who we're dealing with, and how many more times we can counter back
+                "rival": rival, "rounds_left": max(0, rival["patience"] - rounds(offer["id"], db_file)),
+                "our_players": [_card(p) for p in sorted(league["players"], key=lambda p: (p["position"], -p["overall"]))
+                                if p["team_id"] == OUR_TEAM and p["id"] not in we_send]}
         if "teams" in evaluation:
             ours = evaluation["teams"][OUR_TEAM]
             item["evaluation"] = summary = orders._summary(evaluation)
@@ -309,11 +454,40 @@ def advise(appraisal: dict, clashes: list[str], legal: bool) -> str:
 
 def accept_offer(proposal_id: int, note: str = "", db_file: Path | None = None) -> dict:
     """The owner accepts an offer made to us: the trade is made if the rules still pass."""
-    return desk.respond(proposal_id, OUR_TEAM, "accept", note, db_file)
+    result = desk.respond(proposal_id, OUR_TEAM, "accept", note, db_file)
+    if result["accepted"]:
+        offer = result["proposal"]
+        remember(offer["from_team_id"], "trade", _trade_text(offer, "Traded with them"), proposal_id, db_file)
+    return result
 
 
 def reject_offer(proposal_id: int, note: str = "", db_file: Path | None = None) -> dict:
-    return desk.respond(proposal_id, OUR_TEAM, "reject", note, db_file)
+    result = desk.respond(proposal_id, OUR_TEAM, "reject", note, db_file)
+    offer = result["proposal"]
+    remember(offer["from_team_id"], "turned_down", _trade_text(offer, "They turned down"), proposal_id, db_file)
+    return result
+
+
+def counter_back(proposal_id: int, take_out: str, put_in: str = "", note: str = "",
+                 db_file: Path | None = None) -> dict:
+    """6.1, haggling: the owner answers a rival's offer or counteroffer with one change to
+    what we'd give: `take_out` one of our players it asked for, and offer `put_in` instead
+    (or nobody). The counter goes on the Trade Desk, which checks the rules, and is
+    returned for the rival to answer (`answer_offer`)."""
+    offer = desk.proposal(proposal_id, db_file)
+    if offer["to_team_id"] != OUR_TEAM or offer["status"] != "open":
+        raise orders.OrderError(f"Proposal #{proposal_id} isn't an open offer to us.")
+    we_give = [p["id"] for p in offer["receives"]]
+    if take_out not in we_give:
+        raise orders.OrderError(f"{take_out} isn't one of the players {offer['from_team_id']} asked for.")
+    we_give = [p for p in we_give if p != take_out] + ([put_in] if put_in else [])
+    if not we_give:
+        raise orders.OrderError("We have to give them somebody: offer a player in his place.")
+    made = desk.counter(proposal_id, OUR_TEAM, we_give, [p["id"] for p in offer["sends"]], note, db_file)
+    if not made["proposed"]:
+        raise orders.OrderError("That counter breaks the league rules: "
+                                + " ".join(v["message"] for v in made["rules"]["violations"]))
+    return made["proposal"]
 
 
 # ---- Between weeks (G5) ------------------------------------------------------------------
@@ -399,8 +573,8 @@ def between_weeks(db_file: Path | None = None) -> dict:
         for position in _weakest_positions(league, buyer):
             for target in _targets(league, buyer, position, [t for t in rivals if t != buyer]):
                 # Between rivals, both sides need only their margin: a deal both teams like.
-                if (found := _package(league, buyer, target["team_id"], target, negotiation.margin(),
-                                      negotiation.margin())):
+                if (found := _package(league, buyer, target["team_id"], target,
+                                      difficulty.margin(league, target["team_id"]), difficulty.margin(league, buyer))):
                     made = (target, found)
                     break
             if made:
@@ -431,7 +605,7 @@ def between_weeks(db_file: Path | None = None) -> dict:
                         continue  # we've turned him down (or let the offer go) once this season
                     # An offer to us: the rival wants to win it, and it must look worth a look to us.
                     if (found := _package(league, buyer, OUR_TEAM, target, OUR_FLOOR,
-                                          negotiation.margin() + negotiation.OFFER_PREMIUM)):
+                                          asking_margin(league, buyer, db_file) + negotiation.OFFER_PREMIUM)):
                         break
                 if found:
                     break

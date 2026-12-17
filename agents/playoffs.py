@@ -134,6 +134,7 @@ def leaders(db_file: Path | None = None) -> list[dict]:
 
 def summary(db_file: Path | None = None) -> dict:
     """The season summary the game ends with."""
+    from agents import goals  # goals reads the achievements, which read the bracket here
     league = load_league(db_file)
     table = {row["team_id"]: row for row in season.standings(db_file)}
     ours, team = table[OUR_TEAM], _teams(db_file)[OUR_TEAM]
@@ -149,4 +150,5 @@ def summary(db_file: Path | None = None) -> dict:
         "cap": {"payroll": payroll, "cap_space": round(cap - payroll, 2), "hard_cap": cap,
                 "roster": sum(p["team_id"] == OUR_TEAM for p in league["players"]),
                 "under_the_cap": payroll <= cap},
-        "leaders": leaders(db_file)}
+        "leaders": leaders(db_file),
+        "goals": goals.status(db_file)}  # 7.5: the owner's season goals, met or missed

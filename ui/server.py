@@ -29,12 +29,12 @@ from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from agents import (briefing, deadline, game_loop, league_db, live, memory, orders, org_chart, playoffs, rivals,
-                    rules, saves, season, tools)
+from agents import (achievements, briefing, deadline, free_agency, game_loop, gameday, goals, history, league_db, live,
+                    memory, offseason, orders, org_chart, playoffs, rivals, rules, saves, season, tools)
 
 PROJECT_ROOT = Path(__file__).parent.parent
 UI_DIR = Path(__file__).parent
-HOST, PORT = "127.0.0.1", 8765
+HOST, PORT = "127.0.0.1", int(os.getenv("PORT", "8765"))
 
 # Errors a person can cause from the page; they come back as a message, not a crash.
 USER_ERRORS = (ValueError, FileExistsError, FileNotFoundError, rules.IllegalMove, league_db.OutdatedDatabase)
@@ -86,7 +86,9 @@ async def list_saves(request, body):
 async def new_game(request, body):
     seed = body.get("seed")
     path = saves.new_game(body.get("name", ""), season_seed=int(seed) if seed not in (None, "") else None,
-                          overwrite=bool(body.get("overwrite")), league=body.get("league") or "generated")
+                          overwrite=bool(body.get("overwrite")), league=body.get("league") or "generated",
+                          difficulty=body.get("difficulty") or "normal",
+                          city=str(body.get("city") or ""), nickname=str(body.get("nickname") or ""))  # 7.6
     saves.load_game(path.stem)
     return {"loaded": path.stem}
 
@@ -274,16 +276,33 @@ async def hub(request, body):
                      key=lambda p: -p["overall"])
     return {"save": active_save(), **week, "league": league_db.league_kind(),
             "league_name": league_db.LEAGUES[league_db.league_kind()],
+            "difficulty": league_db.difficulty(),  # 4.5: easy, normal or hard
             "our_qb": our_qbs[0]["name"] if our_qbs else None,  # for the order examples (4.4: real names too)
             "api_key_set": bool(os.getenv("OPENROUTER_API_KEY")),
             "briefing": None if week["regular_season_over"] else briefing.stored(week["week"]),  # G3
+            **_game_plan(week),  # 5.1: Coaching's game plan for our game
             "desk": orders.desk_view(),  # G4: standing orders and the GM's proposed moves
             "offers": rivals.offers_to_us(),  # G5: rival GMs' offers to us, with our GM's read
             "memory": memory.timeline(),  # 4.2: what the front office remembers this season
-            "news": [] if week["season_over"] else rivals.news(week["week"]),  # G5: trades between rivals
+            "news": [] if week["season_over"] else  # G5: trades between rivals; 7.2: their signings
+            rivals.news(week["week"]) + free_agency.news(week["week"]),
             "deadline": None if week["regular_season_over"] else deadline.status(),  # 2.3: the trade deadline
             "playoffs": playoffs.bracket(),  # G6: the bracket, from week 18
-            "summary": playoffs.summary() if week["season_over"] else None}  # G6: how the season went
+            "achievements": achievements.check(),  # 6.3: kept as they're earned; "new" ones are announced
+            "summary": playoffs.summary() if week["season_over"] else None,  # G6: how the season went
+            "season_number": offseason.season_number(),  # 6.5: playing on, season after season
+            "history": history.history(),  # 7.3: every finished season, and records across them
+            "rivals": rivals.relations(),  # 7.4: each rival's style, mood toward us and memory
+            "goals": goals.view(),  # 7.5: the owner's season goals, and where they stand
+            "offseason": offseason.last_offseason() if week["week"] == 1 else None}  # 6.5: the summer just gone
+
+
+def _game_plan(week: dict) -> dict:
+    """Coaching's plan for this week's game (5.1): the one in the save, and the plain notes."""
+    if week["season_over"] or week["week_played"] or week["live"]:
+        return {"game_plan": None, "game_notes": []}
+    known = gameday.facts()
+    return {"game_plan": gameday.stored(week["week"]) if known else None, "game_notes": gameday.notes(known)}
 
 
 def _needs_a_save():
@@ -301,8 +320,42 @@ async def hub_advance(request, body):
     may make us an offer."""
     _needs_a_save()
     week = season.advance_week()
-    news = rivals.between_weeks(_db_for_agents())["news"]
+    news = rivals.between_weeks(_db_for_agents())["news"] + free_agency.between_weeks()  # 7.2: rivals sign too
     return {"week": week, "news": news + deadline.close(_db_for_agents())}  # 2.3: past the deadline, it closes
+
+
+async def hub_free_agents(request, body):
+    """7.2: the free agents, whether each would start for us, and whether we can sign him."""
+    _needs_a_save()
+    return free_agency.view()
+
+
+async def hub_sign(request, body):
+    """7.2: the owner signs a free agent at his asking price, inside the roster limit and the cap."""
+    _needs_a_save()
+    return free_agency.sign(str(body.get("player_id") or ""), free_agency.OUR_TEAM)
+
+
+async def hub_goals(request, body):
+    """7.5: the owner sets up to three season goals, before week 1 is played."""
+    _needs_a_save()
+    return {"goals": goals.choose([str(i) for i in body.get("goals") or []])}
+
+
+async def hub_offseason(request, body):
+    """7.1: our contracts that are up and the draft class, with the GM's advice."""
+    _needs_a_save()
+    return offseason.preview()
+
+
+async def hub_next_season(request, body):
+    """6.5: the offseason (players age, contracts expire, the rookie draft), then week 1.
+    7.1: with the owner's re-signings and draft board, if given."""
+    _needs_a_save()
+    def ids(key):
+        value = body.get(key)
+        return None if value is None else [str(i) for i in value]
+    return offseason.next_season(re_sign=ids("re_sign"), board=ids("board"))
 
 
 async def hub_briefing(request, body):
@@ -311,6 +364,14 @@ async def hub_briefing(request, body):
     if not os.getenv("OPENROUTER_API_KEY"):
         raise ValueError("The GM's briefing needs OPENROUTER_API_KEY in .env (then restart the server).")
     return await briefing.this_week()
+
+
+async def hub_game_plan(request, body):
+    """This week's game plan from the head coach (5.1): the one in the save, or written now."""
+    _needs_a_save()
+    if not os.getenv("OPENROUTER_API_KEY"):
+        raise ValueError("The coach's game plan needs OPENROUTER_API_KEY in .env (then restart the server).")
+    return await gameday.this_week()
 
 
 async def hub_ask(request, body):
@@ -368,6 +429,15 @@ async def hub_offer_accept(request, body):
 async def hub_offer_reject(request, body):
     _needs_a_save()
     return rivals.reject_offer(int(body.get("proposal_id") or 0), body.get("note") or "", _db_for_agents())
+
+
+async def hub_offer_counter(request, body):
+    """6.1, haggling: the owner counters a rival's offer back with one change to what we'd
+    give, and the rival answers at once: yes, no, another counter, or it walks away."""
+    _needs_a_save()
+    made = rivals.counter_back(int(body.get("proposal_id") or 0), str(body.get("take_out") or ""),
+                               str(body.get("put_in") or ""), body.get("note") or "", _db_for_agents())
+    return await rivals.answer_offer(made["id"], _db_for_agents(), use_model=bool(os.getenv("OPENROUTER_API_KEY")))
 
 
 async def hub_schedule(request, body):
@@ -439,6 +509,7 @@ app = Starlette(routes=[
     Route("/api/hub/org_chart", api(hub_org_chart)),
     Route("/api/hub/ask", api(hub_ask), methods=["POST"]),
     Route("/api/hub/briefing", api(hub_briefing), methods=["POST"]),
+    Route("/api/hub/gameplan", api(hub_game_plan), methods=["POST"]),
     Route("/api/hub/order", api(hub_order), methods=["POST"]),
     Route("/api/hub/order/cancel", api(hub_order_cancel), methods=["POST"]),
     Route("/api/hub/move/approve", api(hub_move_approve), methods=["POST"]),
@@ -447,6 +518,12 @@ app = Starlette(routes=[
     Route("/api/hub/offer/answer", api(hub_offer_answer), methods=["POST"]),
     Route("/api/hub/offer/accept", api(hub_offer_accept), methods=["POST"]),
     Route("/api/hub/offer/reject", api(hub_offer_reject), methods=["POST"]),
+    Route("/api/hub/offer/counter", api(hub_offer_counter), methods=["POST"]),
+    Route("/api/hub/offseason", api(hub_offseason)),
+    Route("/api/hub/free-agents", api(hub_free_agents)),
+    Route("/api/hub/free-agents/sign", api(hub_sign), methods=["POST"]),
+    Route("/api/hub/goals", api(hub_goals), methods=["POST"]),
+    Route("/api/hub/next-season", api(hub_next_season), methods=["POST"]),
     Route("/api/live", api(live_state)),
     Route("/api/live/start", api(live_start), methods=["POST"]),
     Route("/api/live/call", api(live_call), methods=["POST"]),
