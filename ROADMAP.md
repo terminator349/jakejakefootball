@@ -4,8 +4,8 @@ The build plan from the Front Office Build Schedule (Google Sheets), one row per
 task. Fourteen weeks, from the week of Oct 26, 2026 to the week of Jan 25, 2027.
 Task numbers match the chart; the README and code use the same numbers.
 
-Status as of Dec 1, 2026 (week 6). Phase 5 is done; G7 (the rookie draft in the
-game) is still open.
+Status as of Dec 17, 2026 (week 8). Phases 5 and 6 are done; in Phase 7, 7.1 -
+7.4 are done and 7.5 (season goals) is next.
 
 **Change on Nov 11: the project is now an interactive game.** The original
 tasks keep their numbers and meaning, so earlier progress reports stay correct.
@@ -472,7 +472,7 @@ counter an offer back, swapping one player; the rival answers again until a
 deal is done or its patience runs out. With a key, the rival's GM hears the
 history and the round; without one, the rules answer.
 
-### 6.2 GM benchmark (W7)
+### 6.2 GM benchmark (W7) - Done (Dec 10)
 Measure the front office the way 5.1 measured the coach: many seeded seasons
 where the owner takes the GM's deadline moves and its read on rival offers,
 against the same seasons with no trades at all. Wins, point difference,
@@ -540,7 +540,7 @@ under the cap is refused with the player's name. Without the owner's choices
 (the benchmark) the rules still decide for the Herons. The old G7 section's
 draft agent stays unbuilt: the GM's picks are plain Python.
 
-### 7.2 Free agents
+### 7.2 Free agents - Done (Dec 17)
 Players whose contracts run out go into a free-agent pool instead of leaving
 the league. Any team can sign one at his asking price, inside the roster limits
 and the hard cap: a second way to fix a position besides a trade. Rivals sign
@@ -557,9 +557,14 @@ then the all-time record, best season (a title first, then wins, then point
 difference), titles, playoff trips, and each leader stat's best single season.
 Goals met waits for 7.5, which can add them to the summary it keeps.
 
-### 7.4 Rival relations
+### 7.4 Rival relations - Done (Dec 17)
 A card with each rival front office: its style, its mood toward us and what it
 remembers (6.1), so a grudge is something the owner plans around.
+
+Done Dec 17: the Rivals tab (`rivals.relations()`, `rivals` on the hub) shows a
+card for each rival: its style, mood (warm, neutral or cold) and goodwill, what
+that goodwill does to its asking price on a trade with us, its patience for
+counteroffers, how much it holds a grudge, and its last five memories of us.
 
 ### 7.5 Season goals
 At week 1 the owner picks up to three goals for the season, from four tiers.

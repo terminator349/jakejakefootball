@@ -418,3 +418,17 @@ def test_haggling_in_the_game(client, monkeypatch):
     bad = client.post("/api/hub/offer/counter", json={"proposal_id": counter["id"], "take_out": asked})
     assert bad.status_code == 400
     assert "data-counter-offer" in client.get("/").text
+
+
+def test_each_rival_has_a_relations_card(scratch_db):  # 7.4
+    cards = {c["team_id"]: c for c in rivals.relations(scratch_db)}
+    assert set(cards) == {"MES", "IRN", "LAK", "SUM", "DEL"}
+    assert all(c["mood"] == "neutral" and c["price"] == 0 and not c["memories"] for c in cards.values())
+    rivals.remember("SUM", "lowball", "You lowballed us.", None, scratch_db)
+    rivals.remember("SUM", "walked_away", "We walked away.", None, scratch_db)
+    rivals.remember("LAK", "lowball", "You lowballed us.", None, scratch_db)
+    cards = {c["team_id"]: c for c in rivals.relations(scratch_db)}
+    assert cards["SUM"]["mood"] == "cold" and cards["SUM"]["price"] == 0.5  # grudge 1.0 * $0.25M * 2
+    assert cards["SUM"]["memories"][0]["text"] == "We walked away."      # newest first
+    assert cards["LAK"]["mood"] == "cold" and cards["LAK"]["price"] == 0  # by the numbers: no grudge
+    assert cards["SUM"]["team"].endswith("Sherpas")

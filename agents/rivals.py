@@ -107,6 +107,20 @@ def relationship(team_id: str, db_file: Path | None = None) -> dict:
             "memories": [{"week": r["week"], "kind": r["kind"], "text": r["text"]} for r in rows[:5]]}
 
 
+def relations(db_file: Path | None = None) -> list[dict]:
+    """7.4: a card for each rival front office: its character, its mood toward us, what it
+    remembers, and what that memory does to its price (`price`, $M on its margin; + dearer)."""
+    league = load_league(db_file)
+    out = []
+    for t in league["teams"]:
+        if t["id"] == OUR_TEAM:
+            continue
+        r = relationship(t["id"], db_file)
+        out.append({**r, "team": f"{t['city']} {t['name']}",
+                    "price": round(-r["grudge"] * GOODWILL_PRICE * r["goodwill"], 2) + 0.0})  # + 0.0: no -0.0
+    return out
+
+
 def asking_margin(league: dict, team_id: str, db_file: Path | None) -> float:
     """What a rival needs a trade with us to score: the difficulty's margin, its
     character's tilt, and its memory of us (good dealings make it cheaper)."""
