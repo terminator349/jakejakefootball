@@ -172,7 +172,7 @@ def test_older_saves_get_the_game_plans_table(tmp_path):
     db.close()
     assert gameday.stored(1, path) is None
     with sqlite3.connect(path) as db:
-        assert db.execute("PRAGMA user_version").fetchone()[0] == league_db.SCHEMA_VERSION == 13
+        assert db.execute("PRAGMA user_version").fetchone()[0] == league_db.SCHEMA_VERSION == 14
     db.close()
 
 
